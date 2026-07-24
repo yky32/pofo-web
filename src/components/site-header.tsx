@@ -10,7 +10,7 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <nav className="hidden items-center gap-8 text-sm text-stone-500 md:flex">
+        <nav className="hidden items-center gap-8 text-sm font-semibold text-stone-700 md:flex">
           <a href="#features" className="transition-colors hover:text-stone-900">
             Features
           </a>
