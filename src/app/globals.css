@@ -140,6 +140,18 @@
     letter-spacing: -0.01em;
     font-weight: 600;
   }
+  /**
+   * Polaroid / testimonial quote — print caption.
+   * EN: Cormorant Garamond · TC: LXGW WenKai 文楷 (warm kai, not brush-mess).
+   */
+  .font-quote {
+    font-family: var(--font-quote), var(--font-quote-cjk), "Songti TC",
+      "PingFang TC", ui-serif, serif;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.55;
+  }
 }
 
 

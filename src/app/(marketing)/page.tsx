@@ -71,6 +71,44 @@ const steps: {
   },
 ];
 
+/**
+ * Early-access voices — quote body may be any language (EN / TC / …).
+ * Swap for real partner quotes + portraits as you collect them.
+ * `flag` = place chip · `avatar` = human portrait URL
+ */
+const testimonials = [
+  {
+    quote:
+      "以前用 Drive 交相，客人永遠問「邊個 folder」。而家一個 private link，proof 完就得。",
+    name: "阿儀",
+    role: "Wedding photographer",
+    place: "Hong Kong",
+    flag: "🇭🇰",
+    avatar:
+      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=640&h=640&q=80",
+  },
+  {
+    quote:
+      "Clients heart their favorites themselves — no more counting photos in WhatsApp. Delivery feels clean again.",
+    name: "Jason",
+    role: "Pre-wedding",
+    place: "Taipei",
+    flag: "🇹🇼",
+    avatar:
+      "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=640&h=640&q=80",
+  },
+  {
+    quote:
+      "介面乾淨，像作品集多過像軟件。客戶打開 link 會覺得你很專業。",
+    name: "Mei",
+    role: "Portrait & wedding",
+    place: "Singapore",
+    flag: "🇸🇬",
+    avatar:
+      "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=640&h=640&q=80",
+  },
+];
+
 export default function HomePage() {
   return (
     <main>
@@ -310,6 +348,90 @@ export default function HomePage() {
               );
             })}
           </ol>
+        </div>
+      </section>
+
+      {/* Voices — instant-camera style polaroids */}
+      <section
+        id="voices"
+        className="border-t border-stone-900/5 bg-[oklch(0.97_0.008_80)] py-20 sm:py-28"
+        aria-labelledby="testimonials-heading"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-xl text-center">
+            <p className="text-xs font-medium uppercase tracking-[0.22em] text-stone-500">
+              Voices
+            </p>
+            <h2
+              id="testimonials-heading"
+              className="mt-3 font-heading text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl"
+            >
+              From photographers
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-stone-500">
+              Early access voices on real delivery — not a feature checklist.
+            </p>
+          </div>
+
+          <ul className="mt-14 flex flex-wrap items-start justify-center gap-8 sm:gap-10 lg:gap-12">
+            {testimonials.map((t, i) => {
+              // Slight polaroid scatter
+              const tilt =
+                i === 0
+                  ? "-rotate-[2.5deg]"
+                  : i === 1
+                    ? "rotate-[1.5deg]"
+                    : "-rotate-[1deg]";
+              return (
+                <li
+                  key={t.name + t.place}
+                  className={`w-[min(100%,17.5rem)] transition duration-300 hover:z-10 hover:scale-[1.03] hover:rotate-0 ${tilt}`}
+                >
+                  {/* Instant frame */}
+                  <figure className="bg-[#f7f4ef] p-3 pb-0 shadow-[0_18px_40px_-16px_rgba(28,25,23,0.35),0_2px_0_0_rgba(255,255,255,0.8)_inset] ring-1 ring-stone-900/5">
+                    {/* Photo well */}
+                    <div className="relative aspect-square overflow-hidden bg-stone-200 shadow-[inset_0_0_0_1px_rgba(28,25,23,0.06)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={t.avatar}
+                        alt=""
+                        className="h-full w-full object-cover object-center contrast-[1.02] saturate-[0.92]"
+                      />
+                      {/* Soft polaroid fade / vignette */}
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-white/10 mix-blend-multiply"
+                      />
+                    </div>
+
+                    {/* Caption band (thick polaroid bottom) */}
+                    <figcaption className="flex min-h-[9.5rem] flex-col px-1.5 pb-4 pt-3.5">
+                      <blockquote className="font-quote flex-1 text-[12.5px] text-stone-700 sm:text-[13.5px]">
+                        “{t.quote}”
+                      </blockquote>
+                      <div className="mt-3 border-t border-dashed border-stone-300/80 pt-2.5">
+                        <p className="text-sm font-medium tracking-tight text-stone-900">
+                          {t.name}
+                        </p>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-stone-500">
+                          <span>{t.role}</span>
+                          <span className="text-stone-300" aria-hidden>
+                            ·
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="text-sm leading-none" aria-hidden>
+                              {t.flag}
+                            </span>
+                            <span>{t.place}</span>
+                          </span>
+                        </p>
+                      </div>
+                    </figcaption>
+                  </figure>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </section>
 
