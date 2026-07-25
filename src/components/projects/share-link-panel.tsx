@@ -76,6 +76,8 @@ export function ShareLinkPanel({
   const [password, setPassword] = useState("");
   const [originalsOn, setOriginalsOn] = useState(false);
   const [originalDays, setOriginalDays] = useState("14");
+  const [shareMessage, setShareMessage] = useState("");
+  const [emailMessage, setEmailMessage] = useState("");
   /** One-time secret reveal after create or regenerate */
   const [secretReveal, setSecretReveal] = useState<{
     token: string;
@@ -115,6 +117,7 @@ export function ShareLinkPanel({
     setPassword("");
     setPasswordOn(false);
     setShowPassword(true);
+    setShareMessage("");
     setRegenError(null);
     if (createState.plain_password) {
       void copyText("secret-pw", createState.plain_password);
@@ -262,6 +265,8 @@ export function ShareLinkPanel({
   function openEmail(linkId: string) {
     setEmailErr(null);
     setEmailMsg(null);
+    const link = active.find((l) => l.id === linkId);
+    setEmailMessage(link?.share_message?.trim() || "");
     setEmailLinkId((cur) => (cur === linkId ? null : linkId));
   }
 
@@ -274,6 +279,7 @@ export function ShareLinkPanel({
         projectId,
         linkId,
         to: emailTo,
+        message: emailMessage.trim() || undefined,
         // Include password only while one-time reveal is open for this link
         password:
           secretReveal?.password &&
@@ -293,6 +299,7 @@ export function ShareLinkPanel({
       }
       setEmailLinkId(null);
       setEmailTo("");
+      setEmailMessage("");
     } finally {
       setEmailPending(false);
     }
@@ -507,6 +514,11 @@ export function ShareLinkPanel({
                         name="original_days"
                         value={originalDays}
                       />
+                      <input
+                        type="hidden"
+                        name="share_message"
+                        value={shareMessage}
+                      />
                       <div className="flex flex-wrap items-center gap-2">
                         <select
                           value={expiresDays}
@@ -706,6 +718,26 @@ export function ShareLinkPanel({
                           </div>
                         ) : null}
                       </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="share_message_field"
+                          className="text-[10px] font-medium text-stone-500"
+                        >
+                          Message to client (optional)
+                        </label>
+                        <textarea
+                          id="share_message_field"
+                          value={shareMessage}
+                          onChange={(e) =>
+                            setShareMessage(e.target.value.slice(0, 1000))
+                          }
+                          placeholder="e.g. Pick up to 40 favorites — no rush."
+                          rows={2}
+                          disabled={!hasPhotos || createPending}
+                          className="w-full resize-none rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 outline-none placeholder:text-stone-400 focus:border-stone-400"
+                        />
+                      </div>
                     </form>
                   )}
 
@@ -873,8 +905,8 @@ export function ShareLinkPanel({
                             </div>
 
                             {emailing ? (
-                              <div className="border-t border-stone-100 px-2.5 py-2.5">
-                                <p className="mb-1.5 text-[10px] font-medium text-stone-500">
+                              <div className="border-t border-stone-100 px-2.5 py-2.5 space-y-2">
+                                <p className="text-[10px] font-medium text-stone-500">
                                   Email client
                                 </p>
                                 <div className="flex items-center gap-1.5">
@@ -915,7 +947,17 @@ export function ShareLinkPanel({
                                     )}
                                   </button>
                                 </div>
-                                <p className="mt-1.5 text-[10px] leading-snug text-stone-400">
+                                <textarea
+                                  value={emailMessage}
+                                  onChange={(e) =>
+                                    setEmailMessage(e.target.value.slice(0, 1000))
+                                  }
+                                  placeholder="Optional message (prefilled from link)"
+                                  rows={2}
+                                  disabled={emailPending}
+                                  className="w-full resize-none rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 outline-none placeholder:text-stone-400 focus:border-stone-400"
+                                />
+                                <p className="text-[10px] leading-snug text-stone-400">
                                   {secretReveal?.password &&
                                   secretReveal.token === link.token
                                     ? "Includes password from the reveal above."

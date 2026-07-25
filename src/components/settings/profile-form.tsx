@@ -76,6 +76,47 @@ export function ProfileForm({
       </div>
 
       <div className="space-y-1.5">
+        <Label htmlFor="logo_url" className="text-stone-700">
+          Studio logo URL
+        </Label>
+        <div className="flex items-center gap-3">
+          {profile.avatar_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={profile.avatar_url}
+              alt=""
+              className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-stone-200"
+            />
+          ) : (
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xs font-medium text-stone-400 ring-1 ring-stone-200">
+              Logo
+            </div>
+          )}
+          <Input
+            id="logo_url"
+            name="logo_url"
+            type="url"
+            defaultValue=""
+            placeholder={
+              profile.avatar_url
+                ? "Paste a new https://… image URL to replace"
+                : "https://… (optional)"
+            }
+            className="rounded-xl border-stone-300 bg-white"
+            aria-invalid={!!state.fields?.logo_url}
+          />
+        </div>
+        {state.fields?.logo_url ? (
+          <FieldMessage>{state.fields.logo_url}</FieldMessage>
+        ) : (
+          <p className="text-xs text-stone-400">
+            Shown on private client galleries. Leave blank to keep the current
+            image (OAuth photo is fine).
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
         <Label htmlFor="slug" className="text-stone-700">
           Studio link
         </Label>

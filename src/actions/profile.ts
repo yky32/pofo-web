@@ -9,7 +9,12 @@ import type { Profile } from "@/types/database";
 export type ProfileActionState = {
   error?: string;
   success?: string;
-  fields?: { slug?: string; studio?: string; display_name?: string };
+  fields?: {
+    slug?: string;
+    studio?: string;
+    display_name?: string;
+    logo_url?: string;
+  };
 };
 
 export async function getMyProfile(): Promise<Profile | null> {
@@ -86,10 +91,28 @@ export async function updateProfile(
   const studioName = String(formData.get("studio") ?? "").trim();
   const displayName = String(formData.get("display_name") ?? "").trim();
   const slugRaw = String(formData.get("slug") ?? "").trim().toLowerCase();
+  const logoRaw = String(formData.get("logo_url") ?? "").trim();
 
   const fields: ProfileActionState["fields"] = {};
   const slugErr = slugFieldError(slugRaw);
   if (slugErr) fields.slug = slugErr;
+
+  let logo_url: string | null = null;
+  if (logoRaw) {
+    try {
+      const u = new URL(logoRaw);
+      if (u.protocol !== "https:" && u.protocol !== "http:") {
+        fields.logo_url = "Use an http(s) image URL";
+      } else if (logoRaw.length > 2000) {
+        fields.logo_url = "URL is too long";
+      } else {
+        logo_url = logoRaw;
+      }
+    } catch {
+      fields.logo_url = "Enter a valid image URL";
+    }
+  }
+
   if (Object.keys(fields).length) return { fields };
 
   const supabase = await createClient();
@@ -110,13 +133,19 @@ export async function updateProfile(
     return { fields: { slug: "That studio link is already taken" } };
   }
 
+  const patch: Record<string, string | null> = {
+    studio_name: studioName || null,
+    display_name: displayName || null,
+    slug: slugRaw,
+  };
+  // Only set when a URL is provided — empty field keeps OAuth / existing logo
+  if (logo_url) {
+    patch.avatar_url = logo_url;
+  }
+
   const { error } = await supabase
     .from("profiles")
-    .update({
-      studio_name: studioName || null,
-      display_name: displayName || null,
-      slug: slugRaw,
-    })
+    .update(patch)
     .eq("id", user.id);
 
   if (error) {

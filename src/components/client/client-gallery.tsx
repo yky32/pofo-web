@@ -328,7 +328,21 @@ export function ClientGallery({
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.12_0.01_50)] via-[oklch(0.12_0.01_50_/_0.4)] to-black/20" />
           <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-4 sm:px-8">
-            <Logo className="text-white" markClassName="text-white" />
+            {initial.studio?.avatar_url ? (
+              <div className="flex items-center gap-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={initial.studio.avatar_url}
+                  alt=""
+                  className="h-9 w-9 rounded-full object-cover ring-2 ring-white/25 shadow-md"
+                />
+                <span className="hidden text-sm font-medium text-white/90 sm:inline">
+                  {studioLabel}
+                </span>
+              </div>
+            ) : (
+              <Logo className="text-white" markClassName="text-white" />
+            )}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 backdrop-blur">
               <Lock className="h-3 w-3" />
               Private preview

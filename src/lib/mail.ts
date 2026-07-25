@@ -61,8 +61,11 @@ export function clientShareEmailContent(input: {
   galleryUrl: string;
   password?: string | null;
   expiresLabel?: string | null;
+  /** Photographer note to the client */
+  customMessage?: string | null;
 }) {
   const studio = input.studioName || "Your photographer";
+  const note = input.customMessage?.trim() || null;
   const lines = [
     `Hi,`,
     ``,
@@ -71,6 +74,9 @@ export function clientShareEmailContent(input: {
     `${input.projectTitle}`,
     input.galleryUrl,
   ];
+  if (note) {
+    lines.push(``, note);
+  }
   if (input.password) {
     lines.push(``, `Password: ${input.password}`);
   }
@@ -85,7 +91,13 @@ export function clientShareEmailContent(input: {
       <p>Hi,</p>
       <p><strong>${escapeHtml(studio)}</strong> shared a private gallery with you:</p>
       <p style="font-size:18px;margin:16px 0 8px">${escapeHtml(input.projectTitle)}</p>
-      <p><a href="${escapeAttr(input.galleryUrl)}" style="color:#0c0a09">${escapeHtml(input.galleryUrl)}</a></p>
+      <p><a href="${escapeAttr(input.galleryUrl)}" style="display:inline-block;background:#1c1917;color:#fafaf9;padding:10px 18px;border-radius:999px;text-decoration:none;font-size:14px">Open gallery</a></p>
+      <p style="margin-top:12px;font-size:12px;color:#78716c;word-break:break-all">${escapeHtml(input.galleryUrl)}</p>
+      ${
+        note
+          ? `<p style="margin-top:20px;padding:12px 14px;background:#fafaf9;border-radius:8px;border:1px solid #e7e5e4;color:#44403c;white-space:pre-wrap">${escapeHtml(note)}</p>`
+          : ""
+      }
       ${
         input.password
           ? `<p style="margin-top:16px">Password: <code style="background:#f5f5f4;padding:2px 6px;border-radius:4px">${escapeHtml(input.password)}</code></p>`
