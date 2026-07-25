@@ -356,8 +356,8 @@ https://app.example/s/northlight   ← public brand presence
 #### Light branding
 
 - [x] Studio name on client gallery footer
-- [ ] Optional logo on client gallery header
-- [ ] Custom share message field (email / copy link)
+- [x] Optional logo on client gallery header (`profiles.avatar_url` + settings URL)
+- [x] Custom share message field (email / copy link)
 
 #### Portfolio loop
 

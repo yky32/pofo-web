@@ -187,6 +187,8 @@ export interface ShareLink {
   /** Client may download originals (JPEG/RAW) while window is open */
   allow_original_download?: boolean;
   original_expires_at?: string | null;
+  /** Optional note included in client share email / copy */
+  share_message?: string | null;
 }
 
 export interface PortfolioItem {
