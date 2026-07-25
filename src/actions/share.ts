@@ -618,7 +618,7 @@ async function loadGalleryWithAdmin(
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("slug, studio_name, display_name")
+    .select("slug, studio_name, display_name, avatar_url")
     .eq("id", project.owner_id)
     .maybeSingle();
 
@@ -663,7 +663,10 @@ async function loadGalleryWithAdmin(
   const visible = ((shotsRaw ?? []) as ShotRow[]).filter(
     (s) =>
       visibleContainerIds.has(s.container_id) &&
-      (s.preview_url || s.storage_key || s.preview_key)
+      (s.preview_url ||
+        s.storage_key ||
+        s.preview_key ||
+        s.thumbnail_key)
   );
 
   const withUrls = await withDisplayUrls(admin, visible);
@@ -698,12 +701,19 @@ async function loadGalleryWithAdmin(
       slug: profile?.slug ?? null,
       studio_name: profile?.studio_name ?? null,
       display_name: profile?.display_name ?? null,
+      avatar_url: profile?.avatar_url ?? null,
     },
     shots: withUrls.map((s) => ({
       id: s.id,
       storage_key: s.storage_key ?? null,
       preview_url: s.preview_url ?? null,
+      preview_key: s.preview_key ?? null,
+      thumbnail_key: s.thumbnail_key ?? null,
+      mime_type: s.mime_type ?? null,
+      kind: s.kind ?? null,
+      processing_status: s.processing_status ?? null,
       display_url: s.display_url,
+      thumb_url: s.thumb_url ?? null,
       filename: s.filename ?? null,
       sort_order: s.sort_order,
       width: s.width ?? null,
@@ -850,11 +860,23 @@ async function attachDisplayUrls(
   return {
     ...payload,
     project,
+    studio: payload.studio
+      ? {
+          ...payload.studio,
+          avatar_url: payload.studio.avatar_url ?? null,
+        }
+      : payload.studio,
     shots: shots.map((s) => ({
       id: s.id,
       storage_key: s.storage_key ?? null,
       preview_url: s.preview_url ?? null,
+      preview_key: s.preview_key ?? null,
+      thumbnail_key: s.thumbnail_key ?? null,
+      mime_type: s.mime_type ?? null,
+      kind: s.kind ?? null,
+      processing_status: s.processing_status ?? null,
       display_url: s.display_url,
+      thumb_url: s.thumb_url ?? null,
       filename: s.filename ?? null,
       sort_order: s.sort_order,
       width: s.width ?? null,

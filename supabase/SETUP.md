@@ -62,9 +62,11 @@ bun dev
 8b. Paste `supabase/features-plans.sql` → **Run** (Free/Solo/Pro plan columns)
 8c. Paste `supabase/features-raw-pipeline.sql` → **Run** (RAW/preview keys + final locks selections)
 8d. Paste `supabase/features-project-memory.sql` → **Run** (event date + location for Memories)
-9. Optional: paste `supabase/slug.sql` if you use studio subdomains
+8e. Paste `supabase/features-display-urls.sql` → **Run** (client gallery + portfolio return preview/thumb keys)
+9. Optional: paste `supabase/slug.sql` if you use studio subdomains  
+   — if you already ran `slug.sql`, still re-run `features-display-urls.sql` after it (it replaces `get_client_gallery`)
 10. Optional (existing DBs): paste `supabase/cleanup-unused-columns.sql` to drop dead columns
-   — **re-run `features-p1-p2.sql` + `features-p3.sql` + `features-teams.sql` after cleanup**
+   — **re-run `features-p1-p2.sql` + `features-p3.sql` + `features-teams.sql` + `features-display-urls.sql` after cleanup**
 
 This creates:
 

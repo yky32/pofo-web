@@ -216,8 +216,16 @@ export interface ClientGalleryShot {
   id: string;
   storage_key?: string | null;
   preview_url: string | null;
+  /** Web-safe preview object key (from RPC / admin path) */
+  preview_key?: string | null;
+  thumbnail_key?: string | null;
+  mime_type?: string | null;
+  kind?: ShotKind | string | null;
+  processing_status?: ProcessingStatus | string | null;
   /** Short-lived signed URL for private storage objects */
   display_url?: string | null;
+  /** Signed thumbnail when available (prefer for grids) */
+  thumb_url?: string | null;
   filename: string | null;
   sort_order: number;
   width: number | null;
