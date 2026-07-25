@@ -143,6 +143,12 @@ export async function createShareLink(
     ).toISOString();
   }
 
+  const shareMessageRaw = String(formData.get("share_message") ?? "").trim();
+  const share_message =
+    shareMessageRaw.length > 0
+      ? shareMessageRaw.slice(0, 1000)
+      : null;
+
   const insertRow: Record<string, unknown> = {
     project_id: projectId,
     token,
@@ -155,6 +161,9 @@ export async function createShareLink(
     insertRow.allow_original_download = true;
     insertRow.original_expires_at = original_expires_at;
   }
+  if (share_message) {
+    insertRow.share_message = share_message;
+  }
 
   let { data: link, error } = await supabase
     .from("share_links")
@@ -162,23 +171,47 @@ export async function createShareLink(
     .select("token")
     .single();
 
-  // Fallback without original columns if schema not migrated
+  // Fallback without optional columns if schema not migrated
   if (
     error &&
     (error.message.includes("allow_original_download") ||
-      error.message.includes("original_expires_at"))
+      error.message.includes("original_expires_at") ||
+      error.message.includes("share_message"))
   ) {
-    const retry = await supabase
+    const base: Record<string, unknown> = {
+      project_id: projectId,
+      token,
+      password_hash,
+      is_active: true,
+      expires_at,
+    };
+    // Prefer originals without message
+    if (originalsOn) {
+      base.allow_original_download = true;
+      base.original_expires_at = original_expires_at;
+    }
+    let retry = await supabase
       .from("share_links")
-      .insert({
-        project_id: projectId,
-        token,
-        password_hash,
-        is_active: true,
-        expires_at,
-      })
+      .insert(base)
       .select("token")
       .single();
+    if (
+      retry.error &&
+      (retry.error.message.includes("allow_original_download") ||
+        retry.error.message.includes("original_expires_at"))
+    ) {
+      retry = await supabase
+        .from("share_links")
+        .insert({
+          project_id: projectId,
+          token,
+          password_hash,
+          is_active: true,
+          expires_at,
+        })
+        .select("token")
+        .single();
+    }
     link = retry.data;
     error = retry.error;
   }
@@ -1001,6 +1034,8 @@ export async function emailClientShare(input: {
   to: string;
   /** Optional one-time password to include (only if photographer still has it) */
   password?: string | null;
+  /** Override share_message on the link for this send */
+  message?: string | null;
 }): Promise<{
   ok?: boolean;
   error?: string;
@@ -1036,7 +1071,9 @@ export async function emailClientShare(input: {
 
   const { data: link } = await supabase
     .from("share_links")
-    .select("id, token, is_active, expires_at, password_hash")
+    .select(
+      "id, token, is_active, expires_at, password_hash, share_message"
+    )
     .eq("id", linkId)
     .eq("project_id", projectId)
     .maybeSingle();
@@ -1067,12 +1104,17 @@ export async function emailClientShare(input: {
       ? input.password.trim()
       : null;
 
+  const customMessage =
+    input.message?.trim() ||
+    ((link as { share_message?: string | null }).share_message ?? null);
+
   const content = clientShareEmailContent({
     studioName,
     projectTitle: project.title as string,
     galleryUrl,
     password,
     expiresLabel,
+    customMessage,
   });
 
   if (isResendConfigured()) {

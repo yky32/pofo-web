@@ -47,6 +47,7 @@ DEFAULT_SQLS=(
   supabase/features-custom-tags.sql
   supabase/features-portfolio-page.sql
   supabase/features-display-urls.sql
+  supabase/features-share-message.sql
 )
 
 SQLS=()
