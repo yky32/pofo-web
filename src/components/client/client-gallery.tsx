@@ -48,15 +48,20 @@ export function ClientGallery({
     ? new Date(initial.original_expires_at).toLocaleDateString()
     : null;
 
-  const shotSrc = (s: (typeof initial.shots)[number]) =>
-    s.display_url ?? s.preview_url ?? null;
+  /** Grid: prefer thumb (faster). Full display as fallback. */
+  const gridSrc = (s: (typeof initial.shots)[number]) =>
+    s.thumb_url ?? s.display_url ?? s.preview_url ?? null;
+
+  /** Hero cover: prefer higher-res display over thumb. */
+  const coverSrc = (s: (typeof initial.shots)[number]) =>
+    s.display_url ?? s.thumb_url ?? s.preview_url ?? null;
 
   // Include pending/raw-only shots (empty src → placeholder tile)
   const gridItems = useMemo(
     () =>
       initial.shots.map((s) => ({
         id: s.id,
-        src: shotSrc(s) || "",
+        src: gridSrc(s) || "",
         alt: s.filename ?? "Photo",
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,7 +79,7 @@ export function ClientGallery({
     "Pofo";
 
   const cover =
-    initial.shots.map(shotSrc).find(Boolean) ?? null;
+    initial.shots.map(coverSrc).find(Boolean) ?? null;
 
   const count = selected.size;
   const remaining = Math.max(0, limit - count);

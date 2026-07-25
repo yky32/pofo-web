@@ -76,7 +76,9 @@ export async function listMyPortfolio(): Promise<PortfolioItemRow[]> {
 
   const { data: shots } = await supabase
     .from("shots")
-    .select("id, storage_key, preview_url, filename")
+    .select(
+      "id, storage_key, preview_url, preview_key, thumbnail_key, mime_type, kind, filename"
+    )
     .in("id", shotIds);
 
   const projectTitleById = new Map<string, string>();
@@ -90,16 +92,19 @@ export async function listMyPortfolio(): Promise<PortfolioItemRow[]> {
     }
   }
 
+  type ShotRow = {
+    id: string;
+    storage_key: string | null;
+    preview_url: string | null;
+    preview_key?: string | null;
+    thumbnail_key?: string | null;
+    mime_type?: string | null;
+    kind?: string | null;
+    filename: string | null;
+  };
+
   const shotById = new Map(
-    (shots ?? []).map((s) => [
-      s.id as string,
-      s as {
-        id: string;
-        storage_key: string | null;
-        preview_url: string | null;
-        filename: string | null;
-      },
-    ])
+    (shots ?? []).map((s) => [s.id as string, s as ShotRow])
   );
 
   const withUrls = await withDisplayUrls(
@@ -110,6 +115,10 @@ export async function listMyPortfolio(): Promise<PortfolioItemRow[]> {
         id,
         storage_key: s?.storage_key ?? null,
         preview_url: s?.preview_url ?? null,
+        preview_key: s?.preview_key ?? null,
+        thumbnail_key: s?.thumbnail_key ?? null,
+        mime_type: s?.mime_type ?? null,
+        kind: s?.kind ?? null,
       };
     })
   );
@@ -555,6 +564,10 @@ export async function getPublicPortfolio(
       shot_id: string;
       storage_key: string | null;
       preview_url: string | null;
+      preview_key?: string | null;
+      thumbnail_key?: string | null;
+      mime_type?: string | null;
+      kind?: string | null;
       filename: string | null;
       project_title: string | null;
       width: number | null;
@@ -573,6 +586,10 @@ export async function getPublicPortfolio(
       id: i.shot_id,
       storage_key: i.storage_key,
       preview_url: i.preview_url,
+      preview_key: i.preview_key,
+      thumbnail_key: i.thumbnail_key,
+      mime_type: i.mime_type,
+      kind: i.kind,
     }))
   );
   const urlById = new Map(withUrls.map((s) => [s.id, s.display_url]));

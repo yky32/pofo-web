@@ -363,7 +363,7 @@ https://app.example/s/northlight   ← public brand presence
 
 - [x] From Final / selected shots → publish to portfolio
 - [x] Public studio page with portfolio grid
-- [ ] Ensure display URLs still work with new RAW/preview keys
+- [x] Ensure display URLs still work with new RAW/preview keys (`features-display-urls.sql` + app signing)
 
 ### Nice if time
 
