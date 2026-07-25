@@ -19,7 +19,7 @@ Use this to onboard **3–5 photographers** without calling Pofo a public produc
 
 3. **Preview worker**
    - Set `CRON_SECRET` on Vercel
-   - `vercel.json` runs `/api/cron/process-previews` every 10 minutes
+   - `vercel.json` runs `/api/cron/process-previews` **daily** (`0 4 * * *` UTC) — Hobby plan only allows one cron run per day; use **Build previews** on a project for faster turnaround (or upgrade Pro for `*/10`)
    - Photographer can also click **Build previews** on a project
 
 4. **Email (optional)**
