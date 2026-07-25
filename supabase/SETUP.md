@@ -64,6 +64,7 @@ bun dev
 8d. Paste `supabase/features-project-memory.sql` → **Run** (event date + location for Memories)
 8e. Paste `supabase/features-display-urls.sql` → **Run** (client gallery + portfolio return preview/thumb keys)
 8f. Paste `supabase/features-share-message.sql` → **Run** (optional client share message on links)
+8g. Paste `supabase/features-notify-throttle.sql` → **Run** (open + selection email throttle columns)
 9. Optional: paste `supabase/slug.sql` if you use studio subdomains  
    — if you already ran `slug.sql`, still re-run `features-display-urls.sql` after it (it replaces `get_client_gallery`)
 10. Optional (existing DBs): paste `supabase/cleanup-unused-columns.sql` to drop dead columns
