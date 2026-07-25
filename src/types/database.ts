@@ -189,6 +189,10 @@ export interface ShareLink {
   original_expires_at?: string | null;
   /** Optional note included in client share email / copy */
   share_message?: string | null;
+  /** Last open-notify email (1/day/link throttle) */
+  last_open_notified_at?: string | null;
+  /** Last selection-changed email (~10 min debounce) */
+  last_notified_selection_at?: string | null;
 }
 
 export interface PortfolioItem {

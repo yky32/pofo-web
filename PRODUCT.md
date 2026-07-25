@@ -349,9 +349,9 @@ https://app.example/s/northlight   ← public brand presence
 
 - [x] Email client when gallery is shared (basic Resend / mailto)
 - [x] Email photographer when client completes proofing (or hits limit)
-- [ ] Email photographer when client opens link (optional, rate-limited 1/day/link)
-- [ ] Debounced “selections changed” email (optional)
-- [ ] Solid email templates (brand + project title + CTA)
+- [x] Email photographer when client opens link (optional, rate-limited 1/day/link)
+- [x] Debounced “selections changed” email (optional, ~10 min / link)
+- [x] Solid email templates (brand + project title + CTA)
 
 #### Light branding
 
