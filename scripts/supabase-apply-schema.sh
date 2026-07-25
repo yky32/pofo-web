@@ -48,6 +48,7 @@ DEFAULT_SQLS=(
   supabase/features-portfolio-page.sql
   supabase/features-display-urls.sql
   supabase/features-share-message.sql
+  supabase/features-notify-throttle.sql
 )
 
 SQLS=()
