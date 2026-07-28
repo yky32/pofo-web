@@ -75,7 +75,9 @@ Current project (local `.vercel/project.json`):
 | Secret | Notes |
 |--------|--------|
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Used at **build** in Prod verify (Vercel project env still owns runtime) |
-| `NEXT_PUBLIC_APP_URL` | Production: `https://pofo.work` (fallback `https://pofo-web.vercel.app`) |
+| `NEXT_PUBLIC_APP_URL` | Product: `https://app.pofo.work` |
+| `NEXT_PUBLIC_MARKETING_URL` | Landing: `https://www.pofo.work` |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | `pofo.work` |
 | `POFO_PROD_URL` | Smoke-test base URL after deploy |
 
 ## Local CI parity

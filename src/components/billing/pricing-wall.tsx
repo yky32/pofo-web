@@ -14,6 +14,14 @@ import {
 } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
+function productHref(path: string) {
+  const base = (
+    process.env.NEXT_PUBLIC_APP_URL ?? ""
+  ).replace(/\/$/, "");
+  if (!base) return path;
+  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 export function PricingWall({
   loggedIn = false,
   currentPlan = "free",
@@ -176,10 +184,12 @@ function planCtaHref(
   interval: BillingInterval
 ): string {
   if (plan === "free") {
-    return loggedIn ? "/dashboard" : "/signup";
+    return productHref(loggedIn ? "/dashboard" : "/signup");
   }
   if (loggedIn) {
-    return `/dashboard/settings/billing?plan=${plan}&interval=${interval}`;
+    return productHref(
+      `/dashboard/settings/billing?plan=${plan}&interval=${interval}`
+    );
   }
-  return `/signup?plan=${plan}`;
+  return productHref(`/signup?plan=${plan}`);
 }

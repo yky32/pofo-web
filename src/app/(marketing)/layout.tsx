@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { Logo } from "@/components/brand/logo";
+import { appHref } from "@/lib/env";
 
 export default function MarketingLayout({
   children,
@@ -18,23 +19,26 @@ export default function MarketingLayout({
               <Logo />
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-stone-500">
-              Private galleries, proofing, and clean delivery — made for working
-              photographers.
+              The simplest client delivery tool for wedding &amp; portrait
+              photographers — private galleries, proofing, clean handoff.
             </p>
           </div>
           <div className="flex flex-wrap gap-6 text-sm text-stone-500">
-            <Link href="/dashboard" className="hover:text-stone-900">
-              Dashboard
-            </Link>
-            <Link href="/login" className="hover:text-stone-900">
+            <a href="#product" className="hover:text-stone-900">
+              Product
+            </a>
+            <a href="#how-it-works" className="hover:text-stone-900">
+              How it works
+            </a>
+            <a href={appHref("/login")} className="hover:text-stone-900">
               Log in
-            </Link>
-            <Link href="/signup" className="hover:text-stone-900">
-              Let&apos;s Go
-            </Link>
+            </a>
+            <a href={appHref("/signup")} className="hover:text-stone-900">
+              Open studio
+            </a>
           </div>
           <p className="text-xs text-stone-400">
-            © {new Date().getFullYear()} Pofo
+            © {new Date().getFullYear()} Pofo · www.pofo.work
           </p>
         </div>
       </footer>

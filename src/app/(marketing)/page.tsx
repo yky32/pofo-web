@@ -1,10 +1,11 @@
-import Link from "next/link";
 import {
   ArrowRight,
+  Check,
   Heart,
   Link2,
   Package,
   Shield,
+  Sparkles,
   Timer,
   Upload,
   type LucideIcon,
@@ -14,28 +15,33 @@ import { Button } from "@/components/ui/button";
 import { PhotoFrame } from "@/components/photo/photo-frame";
 import { FilmStrip } from "@/components/photo/film-strip";
 import { PhotoImage } from "@/components/photo/photo-image";
+import { appHref } from "@/lib/env";
 import { studioPhotos } from "@/lib/photos";
 
-const features = [
+const productPillars = [
   {
     icon: Upload,
-    title: "JPEG + RAW",
-    description: "Previews first. Originals when you say so.",
+    title: "Upload once",
+    description:
+      "Batch JPEG & RAW after your offline edit. Pair files by name — clients never see a messy folder dump.",
   },
   {
     icon: Shield,
-    title: "Private links",
-    description: "Password + expiry. Your files, your rules.",
+    title: "Private by default",
+    description:
+      "Unguessable share links, optional password, expiry, and revoke. Your delivery — not a public Drive.",
   },
   {
     icon: Heart,
-    title: "Client proofing",
-    description: "They mark favorites. You keep the chat clean.",
+    title: "Proof without chat chaos",
+    description:
+      "Clients heart favorites under your selection limit. You export a ZIP or filename list for Lightroom.",
   },
   {
     icon: Timer,
-    title: "Timed downloads",
-    description: "RAW access that doesn’t live forever.",
+    title: "Timed originals",
+    description:
+      "Open a download window for JPEG/RAW when you’re ready — then close it. No forever-open links.",
   },
 ];
 
@@ -43,39 +49,47 @@ const steps: {
   n: string;
   title: string;
   body: string;
+  detail: string;
   icon: LucideIcon;
 }[] = [
   {
     n: "01",
     title: "Upload",
-    body: "Drop the set after your offline edit.",
+    body: "Create a project, drop the set.",
+    detail: "JPEG-first with RAW pairing. Progress, retry, and previews built for real wedding volumes.",
     icon: Upload,
   },
   {
     n: "02",
     title: "Share",
-    body: "Send a private gallery link.",
+    body: "Send one private gallery link.",
+    detail: "Password, expiry, and optional note in the email. Studio name (and logo) on the client view.",
     icon: Link2,
   },
   {
     n: "03",
-    title: "Proofing",
-    body: "Client marks favorites in minutes.",
+    title: "Proof",
+    body: "They mark favorites on phone.",
+    detail: "Hearts, bulk select, selection limit, and “I’m done selecting” so you know when to retouch.",
     icon: Heart,
   },
   {
     n: "04",
     title: "Deliver",
-    body: "Upload finals. Optional portfolio.",
+    body: "Export picks · publish finals.",
+    detail: "Proof ZIP, filename list, original window, portfolio publish — job closed without Drive threads.",
     icon: Package,
   },
 ];
 
-/**
- * Early-access voices — quote body may be any language (EN / TC / …).
- * Swap for real partner quotes + portraits as you collect them.
- * `flag` = place chip · `avatar` = human portrait URL
- */
+const vsDrive = [
+  "Purpose-built proofing — not folders and filenames",
+  "Client opens one beautiful link on mobile",
+  "You control password, expiry, and original downloads",
+  "Selection limit + export ready for retouch",
+  "Optional public studio page for your brand",
+];
+
 const testimonials = [
   {
     quote:
@@ -110,11 +124,14 @@ const testimonials = [
 ];
 
 export default function HomePage() {
+  const signup = appHref("/signup");
+  const login = appHref("/login");
+  const demoGallery = appHref("/g/demo-gal_1");
+
   return (
     <main>
-      {/* Hero — image-first + quiet breathing motion */}
+      {/* Hero */}
       <section className="relative overflow-hidden">
-        {/* Soft ambient glows */}
         <div
           aria-hidden
           className="hero-glow pointer-events-none absolute -left-24 top-8 h-72 w-72 rounded-full bg-[radial-gradient(circle,oklch(0.92_0.04_75/0.55),transparent_70%)] blur-2xl"
@@ -135,8 +152,9 @@ export default function HomePage() {
               <span className="text-stone-500">like they deserve.</span>
             </h1>
             <p className="hero-enter hero-enter-delay-2 mt-6 max-w-md text-base leading-relaxed text-stone-600 sm:text-lg">
-              Private galleries. Simple proofing. No Drive folders. Just a
-              beautiful handoff from shoot to client.
+              Pofo is the simplest private gallery + proofing tool for wedding
+              and portrait photographers. Finish the edit offline — hand off
+              online without Google Drive chaos.
             </p>
             <div className="hero-enter hero-enter-delay-3 mt-8 flex flex-wrap items-center gap-3">
               <Button
@@ -144,10 +162,10 @@ export default function HomePage() {
                 className="hero-cta-pulse rounded-full bg-stone-900 px-7 text-stone-50 hover:bg-stone-800"
                 asChild
               >
-                <Link href="/signup">
-                  Let&apos;s Go
+                <a href={signup}>
+                  Start free
                   <ArrowRight className="ml-1 h-4 w-4" />
-                </Link>
+                </a>
               </Button>
               <Button
                 size="lg"
@@ -155,15 +173,17 @@ export default function HomePage() {
                 className="rounded-full border-stone-300 bg-transparent"
                 asChild
               >
-                <Link href="/dashboard">See the studio</Link>
+                <a href="#how-it-works">How it works</a>
               </Button>
             </div>
             <p className="hero-enter hero-enter-delay-4 mt-5 text-sm text-stone-400">
-              Free during MVP · No credit card
+              Free during early access · No credit card ·{" "}
+              <a href={login} className="underline-offset-2 hover:underline">
+                Log in to studio
+              </a>
             </p>
           </div>
 
-          {/* Photo collage — staggered breathe */}
           <div className="relative lg:col-span-7">
             <div className="grid grid-cols-12 gap-3 sm:gap-4">
               <div className="hero-breathe col-span-7 row-span-2">
@@ -208,7 +228,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Film strip band — light glass strip */}
+      {/* Film strip */}
       <section className="border-y border-stone-900/5 bg-white/50 py-8 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <FilmStrip
@@ -225,40 +245,68 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Features — simple cards with photo accents */}
-      <section id="features" className="py-20 sm:py-28">
+      {/* Product — what Pofo is */}
+      <section id="product" className="scroll-mt-20 py-20 sm:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="max-w-xl">
-            <p className="text-xs font-medium uppercase tracking-[0.22em] text-stone-500">
-              Features
-            </p>
-            <h2 className="mt-3 font-heading text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
-              Built around the photo, not the software.
-            </h2>
-          </div>
-
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map(({ icon: Icon, title, description }) => (
-              <div
-                key={title}
-                className="paper rounded-[5px] p-6 transition hover:shadow-[0_16px_40px_-20px_rgba(28,25,23,0.2)]"
-              >
-                <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-full bg-stone-100 text-stone-700">
-                  <Icon className="h-4 w-4" strokeWidth={1.75} />
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5">
+              <p className="text-xs font-medium uppercase tracking-[0.22em] text-stone-500">
+                The product
+              </p>
+              <h2 className="mt-3 font-heading text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
+                Job done → deliver.
+              </h2>
+              <p className="mt-5 text-base leading-relaxed text-stone-600">
+                Pofo is not a full studio OS, CRM, or print store. It does one
+                job extremely well:{" "}
+                <strong className="font-medium text-stone-800">
+                  get edited photos to the client, collect favorites, and close
+                  the delivery
+                </strong>{" "}
+                — with a premium feel and almost no setup.
+              </p>
+              <p className="mt-4 text-base leading-relaxed text-stone-600">
+                Built for wedding and pre-wedding photographers who still edit
+                offline, then need a fast, professional handoff.
+              </p>
+              <ul className="mt-8 space-y-3">
+                {vsDrive.map((line) => (
+                  <li
+                    key={line}
+                    className="flex gap-2.5 text-sm leading-snug text-stone-700"
+                  >
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                      strokeWidth={2}
+                    />
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+              {productPillars.map(({ icon: Icon, title, description }) => (
+                <div
+                  key={title}
+                  className="paper rounded-[5px] p-6 transition hover:shadow-[0_16px_40px_-20px_rgba(28,25,23,0.2)]"
+                >
+                  <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-stone-100 text-stone-700">
+                    <Icon className="h-4 w-4" strokeWidth={1.75} />
+                  </div>
+                  <h3 className="font-heading text-xl font-medium text-stone-900">
+                    {title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-stone-500">
+                    {description}
+                  </p>
                 </div>
-                <h3 className="font-heading text-xl font-medium text-stone-900">
-                  {title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-stone-500">
-                  {description}
-                </p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Look — full-bleed photo frame (100% width) */}
+      {/* Client look */}
       <section id="look" className="relative w-full">
         <div className="relative w-full overflow-hidden film-grain">
           <div className="relative h-[70vh] min-h-[360px] w-full sm:h-[80vh] sm:min-h-[480px]">
@@ -284,7 +332,7 @@ export default function HomePage() {
                     className="mt-6 rounded-full bg-white text-stone-900 hover:bg-stone-100"
                     asChild
                   >
-                    <Link href="/g/demo-gal_1">Preview client gallery</Link>
+                    <a href={demoGallery}>Preview client gallery</a>
                   </Button>
                 </div>
               </div>
@@ -293,20 +341,25 @@ export default function HomePage() {
         </div>
       </section>
 
-
-      {/* Workflow — neat numbered */}
-      <section id="workflow" className="py-20 sm:py-28">
+      {/* How it works */}
+      <section
+        id="how-it-works"
+        className="scroll-mt-20 border-t border-stone-900/5 py-20 sm:py-28"
+      >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="text-center">
+          <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-stone-500">
-              Workflow
+              How it works
             </p>
             <h2 className="mt-3 font-heading text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
-              Four steps. Done.
+              Four steps. Job closed.
             </h2>
+            <p className="mt-4 text-sm leading-relaxed text-stone-500 sm:text-base">
+              Same flow you already use — without WhatsApp screenshot proofing
+              or “which folder is the final?” emails.
+            </p>
           </div>
 
-          {/* Single flow: 1 → 2 → 3 → 4 with detail (no duplicate stepper + cards) */}
           <ol
             className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0"
             aria-label="Delivery workflow steps"
@@ -319,7 +372,6 @@ export default function HomePage() {
                   key={step.n}
                   className="relative flex flex-col items-center px-4 text-center lg:px-6"
                 >
-                  {/* connector line → next (desktop) */}
                   {!last ? (
                     <span
                       className="pointer-events-none absolute left-[calc(50%+1.25rem)] right-0 top-4 hidden h-px bg-stone-200 lg:block"
@@ -341,17 +393,33 @@ export default function HomePage() {
                       {step.title}
                     </h3>
                   </div>
-                  <p className="mt-2 max-w-[14rem] text-sm leading-relaxed text-stone-500">
+                  <p className="mt-2 text-sm font-medium text-stone-700">
                     {step.body}
+                  </p>
+                  <p className="mt-2 max-w-[15rem] text-xs leading-relaxed text-stone-500">
+                    {step.detail}
                   </p>
                 </li>
               );
             })}
           </ol>
+
+          <div className="mt-14 flex justify-center">
+            <Button
+              size="lg"
+              className="rounded-full bg-stone-900 px-7 text-stone-50 hover:bg-stone-800"
+              asChild
+            >
+              <a href={signup}>
+                Open your studio
+                <ArrowRight className="ml-1 h-4 w-4" />
+              </a>
+            </Button>
+          </div>
         </div>
       </section>
 
-      {/* Voices — instant-camera style polaroids */}
+      {/* Voices */}
       <section
         id="voices"
         className="border-t border-stone-900/5 bg-[oklch(0.97_0.008_80)] py-20 sm:py-28"
@@ -375,7 +443,6 @@ export default function HomePage() {
 
           <ul className="mt-14 flex flex-wrap items-start justify-center gap-8 sm:gap-10 lg:gap-12">
             {testimonials.map((t, i) => {
-              // Slight polaroid scatter
               const tilt =
                 i === 0
                   ? "-rotate-[2.5deg]"
@@ -387,9 +454,7 @@ export default function HomePage() {
                   key={t.name + t.place}
                   className={`w-[min(100%,17.5rem)] transition duration-300 hover:z-10 hover:scale-[1.03] hover:rotate-0 ${tilt}`}
                 >
-                  {/* Instant frame */}
                   <figure className="bg-[#f7f4ef] p-3 pb-0 shadow-[0_18px_40px_-16px_rgba(28,25,23,0.35),0_2px_0_0_rgba(255,255,255,0.8)_inset] ring-1 ring-stone-900/5">
-                    {/* Photo well */}
                     <div className="relative aspect-square overflow-hidden bg-stone-200 shadow-[inset_0_0_0_1px_rgba(28,25,23,0.06)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -397,14 +462,11 @@ export default function HomePage() {
                         alt=""
                         className="h-full w-full object-cover object-center contrast-[1.02] saturate-[0.92]"
                       />
-                      {/* Soft polaroid fade / vignette */}
                       <div
                         aria-hidden
                         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-white/10 mix-blend-multiply"
                       />
                     </div>
-
-                    {/* Caption band (thick polaroid bottom) */}
                     <figcaption className="flex min-h-[9.5rem] flex-col px-1.5 pb-4 pt-3.5">
                       <blockquote className="font-quote flex-1 text-[12.5px] text-stone-700 sm:text-[13.5px]">
                         “{t.quote}”
@@ -435,13 +497,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Pricing wall */}
+      {/* Pricing */}
       <section className="border-t border-stone-100 py-20 sm:py-28">
         <PricingWall loggedIn={false} />
       </section>
 
-      {/* Bottom CTA with photo strip */}
-      <section className="pb-24">
+      {/* Early access / promo */}
+      <section
+        id="early-access"
+        className="scroll-mt-20 pb-24"
+        aria-labelledby="promo-heading"
+      >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="paper relative overflow-hidden rounded-[5px] px-6 py-12 sm:px-12 sm:py-16">
             <div className="absolute -right-8 top-0 hidden h-full w-1/2 opacity-90 md:block">
@@ -455,23 +521,57 @@ export default function HomePage() {
                 <div className="absolute inset-0 bg-gradient-to-r from-[oklch(0.99_0.005_80)] via-[oklch(0.99_0.005_80_/_0.7)] to-transparent" />
               </div>
             </div>
-            <div className="relative max-w-md">
-              <h2 className="font-heading text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
-                Ready for a cleaner delivery?
-              </h2>
-              <p className="mt-4 text-stone-500">
-                Join early access. Unlimited galleries while we build the MVP.
+            <div className="relative max-w-lg">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-amber-800/80">
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Early access promo
               </p>
+              <h2
+                id="promo-heading"
+                className="mt-3 font-heading text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl"
+              >
+                Design partners welcome.
+              </h2>
+              <p className="mt-4 text-stone-600">
+                Join free while we refine the wedding delivery loop. Bring one
+                real client job — galleries, proofing, and export — and tell us
+                what still hurts.
+              </p>
+              <ul className="mt-5 space-y-2 text-sm text-stone-600">
+                <li className="flex gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                  Free plan capacity for trial jobs
+                </li>
+                <li className="flex gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                  Direct feedback path — we fix top frictions first
+                </li>
+                <li className="flex gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                  Product at{" "}
+                  <span className="font-mono text-xs text-stone-800">
+                    app.pofo.work
+                  </span>
+                </li>
+              </ul>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Button
                   size="lg"
                   className="rounded-full bg-stone-900 px-7 text-stone-50 hover:bg-stone-800"
                   asChild
                 >
-                  <Link href="/signup">
-                    Get early access
+                  <a href={signup}>
+                    Claim free access
                     <Link2 className="ml-1 h-4 w-4" />
-                  </Link>
+                  </a>
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="rounded-full border-stone-300 bg-transparent"
+                  asChild
+                >
+                  <a href={login}>I already have an account</a>
                 </Button>
               </div>
             </div>
