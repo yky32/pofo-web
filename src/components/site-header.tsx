@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/logo";
+import { appHref } from "@/lib/env";
 
 export function SiteHeader() {
   return (
@@ -11,29 +12,35 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-8 text-sm font-semibold text-stone-700 md:flex">
-          <a href="#features" className="transition-colors hover:text-stone-900">
-            Features
+          <a href="#product" className="transition-colors hover:text-stone-900">
+            Product
           </a>
-          <a href="#workflow" className="transition-colors hover:text-stone-900">
-            Workflow
+          <a
+            href="#how-it-works"
+            className="transition-colors hover:text-stone-900"
+          >
+            How it works
           </a>
           <a href="#pricing" className="transition-colors hover:text-stone-900">
             Pricing
           </a>
-          <a href="#look" className="transition-colors hover:text-stone-900">
-            Look
+          <a
+            href="#early-access"
+            className="transition-colors hover:text-stone-900"
+          >
+            Early access
           </a>
         </nav>
 
         <div className="flex items-center gap-2">
           <Button variant="ghost" className="text-stone-600" asChild>
-            <Link href="/login">Log in</Link>
+            <a href={appHref("/login")}>Log in</a>
           </Button>
           <Button
             className="rounded-full bg-stone-900 px-5 text-stone-50 hover:bg-stone-800"
             asChild
           >
-            <Link href="/signup">Let&apos;s Go</Link>
+            <a href={appHref("/signup")}>Open studio</a>
           </Button>
         </div>
       </div>

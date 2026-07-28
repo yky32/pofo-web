@@ -6,7 +6,8 @@ Use this to onboard **3–5 photographers** without calling Pofo a public produc
 
 1. **App URL**
    - Local: `NEXT_PUBLIC_APP_URL=http://localhost:3000`
-   - Prod: `https://pofo.work` (no trailing slash; alias `pofo-web.vercel.app` still works)
+   - Prod product: `https://app.pofo.work` (also `studio.pofo.work`)
+   - Prod marketing: `https://www.pofo.work`
 
 2. **Supabase**
    - Service role on Vercel (required for client gallery signed images)

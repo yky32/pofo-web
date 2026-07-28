@@ -14,7 +14,8 @@ if [ -z "$SUPABASE_URL" ]; then
   exit 1
 fi
 
-SITE_URL="${POFO_SITE_URL:-https://pofo.work}"
+SITE_URL="${POFO_SITE_URL:-https://app.pofo.work}"
+MARKETING_URL="${POFO_MARKETING_URL:-https://www.pofo.work}"
 
 list_contains() {
   # $1=haystack (comma-separated), $2=needle
@@ -24,6 +25,16 @@ list_contains() {
 REQUIRED_REDIRECTS="
 ${SITE_URL}
 ${SITE_URL}/**
+${SITE_URL}/auth/callback
+https://studio.pofo.work
+https://studio.pofo.work/**
+https://studio.pofo.work/auth/callback
+${MARKETING_URL}
+${MARKETING_URL}/**
+https://pofo.work
+https://pofo.work/**
+https://pofo-web.vercel.app
+https://pofo-web.vercel.app/**
 http://localhost:3000
 http://localhost:3000/**
 http://localhost:3002

@@ -2,29 +2,37 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { parseHost } from "@/lib/host";
 
+function appOrigin() {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
+    "http://localhost:3000"
+  );
+}
+
+function marketingOrigin() {
+  return (
+    process.env.NEXT_PUBLIC_MARKETING_URL?.replace(/\/$/, "") ?? appOrigin()
+  );
+}
+
 export async function middleware(request: NextRequest) {
   const hostCtx = parseHost(request.headers.get("host"));
   const path = request.nextUrl.pathname;
+  const search = request.nextUrl.search;
 
-  // --- Studio subdomain: public surface + client galleries ---
+  // --- Photographer studio subdomain: public brand + client galleries ---
   if (hostCtx.kind === "studio") {
-    // Photographer app does not live on studio hosts
     if (
       path.startsWith("/dashboard") ||
       path.startsWith("/login") ||
       path.startsWith("/signup")
     ) {
-      const appUrl =
-        process.env.NEXT_PUBLIC_APP_URL ??
-        `${request.nextUrl.protocol}//${request.nextUrl.host}`;
-      const target = new URL(path, appUrl);
-      return NextResponse.redirect(target);
+      return NextResponse.redirect(new URL(`${path}${search}`, appOrigin()));
     }
 
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set("x-studio-slug", hostCtx.slug);
 
-    // Apex of studio host → internal studio landing
     if (path === "/" || path === "") {
       const url = request.nextUrl.clone();
       url.pathname = `/s/${hostCtx.slug}`;
@@ -38,10 +46,75 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  // --- Marketing apex: optional future split; for now allow all ---
-  // (when pofo.app is live, you can redirect /dashboard → app.pofo.app)
+  // --- Marketing host (www / apex): landing only ---
+  if (hostCtx.kind === "marketing") {
+    // Send product routes to app.pofo.work
+    const productPrefixes = [
+      "/dashboard",
+      "/login",
+      "/signup",
+      "/auth",
+      "/g/",
+      "/s/",
+      "/api/",
+    ];
+    const isProduct =
+      productPrefixes.some(
+        (p) => path === p.slice(0, -1) || path.startsWith(p)
+      ) ||
+      path === "/g" ||
+      path === "/s";
 
-  // --- App host: auth session + dashboard guards ---
+    if (isProduct) {
+      return NextResponse.redirect(new URL(`${path}${search}`, appOrigin()));
+    }
+
+    // Apex pofo.work → www when marketing URL is www
+    const host = (request.headers.get("host") ?? "").toLowerCase().split(":")[0];
+    const marketingHost = (() => {
+      try {
+        return new URL(marketingOrigin()).hostname.toLowerCase();
+      } catch {
+        return null;
+      }
+    })();
+    if (
+      marketingHost?.startsWith("www.") &&
+      host &&
+      host === marketingHost.slice(4)
+    ) {
+      return NextResponse.redirect(
+        new URL(`${path}${search}`, marketingOrigin())
+      );
+    }
+
+    // No auth gate on marketing pages
+    return NextResponse.next();
+  }
+
+  // --- Product host (app / studio fixed / vercel / local) ---
+  // Landing lives on www — product home goes to login or dashboard
+  if (
+    hostCtx.kind === "app" &&
+    (path === "/" || path === "") &&
+    process.env.NEXT_PUBLIC_MARKETING_URL
+  ) {
+    // Only redirect when marketing is a different host (prod split)
+    try {
+      const mHost = new URL(marketingOrigin()).hostname;
+      const aHost = new URL(appOrigin()).hostname;
+      if (mHost !== aHost) {
+        // Prefer sending users into the product
+        const url = request.nextUrl.clone();
+        // Let auth middleware below refine login vs dashboard after session check
+        url.pathname = "/login";
+        // Continue into auth flow with path rewrite intent — check session first
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -72,9 +145,27 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Product host root: send into app (not marketing)
+  if (
+    hostCtx.kind === "app" &&
+    (path === "/" || path === "") &&
+    process.env.NEXT_PUBLIC_MARKETING_URL
+  ) {
+    try {
+      const mHost = new URL(marketingOrigin()).hostname;
+      const aHost = new URL(appOrigin()).hostname;
+      if (mHost !== aHost) {
+        const dest = request.nextUrl.clone();
+        dest.pathname = user ? "/dashboard" : "/login";
+        return NextResponse.redirect(dest);
+      }
+    } catch {
+      /* single-host: keep / as marketing page */
+    }
+  }
+
   const isDashboard = path.startsWith("/dashboard");
   const isAuth = path.startsWith("/login") || path.startsWith("/signup");
-  // OAuth return path must run without forcing login/signup redirects
   const isOAuthCallback = path.startsWith("/auth/callback");
 
   if (isDashboard && !user) {
