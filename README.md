@@ -75,16 +75,17 @@ Push to `main` → GitHub Actions verify + Vercel deploy. See [docs/CI.md](docs/
 ### MVP1 — shipped
 Scaffold, auth, projects/upload, contact sheet, share links, client proofing, ZIPs, status, portfolio, analytics, R2 optional, tags.
 
-### MVP2 — **features shipped** (validation open)
+### MVP2 — **features shipped** (validation open; live Stripe later)
 - [x] RAW + preview pipeline + display URL signing  
 - [x] Proofing, exports, lock on final, “I’m done selecting”  
 - [x] Notifications (share, proof complete, open, selections) + email templates  
 - [x] Light branding (logo, share message)  
 - [x] Portfolio loop  
-- [x] Stripe Checkout + Customer Portal + webhooks (see [docs/STRIPE.md](./docs/STRIPE.md))  
+- [x] Stripe Checkout + portal + webhooks — **test E2E verified** (see [docs/STRIPE.md](./docs/STRIPE.md)); live keys deferred  
 - [x] Host split: [www.pofo.work](https://www.pofo.work) marketing · [app.pofo.work](https://app.pofo.work) product  
-- [ ] Ops: webhook secret, `features-stripe.sql` on prod, Customer Portal enable  
+- [x] Ops (test): webhook + `features-stripe.sql` + paid Pro smoke  
 - [ ] Validation: 500+ mixed wedding dry-run, mobile, download after expiry  
+- [ ] Live Stripe go-live (real charges) when ready  
 
 ### Later
 - [ ] Full team invites  
@@ -107,7 +108,7 @@ Canonical detail: **[PRODUCT.md](./PRODUCT.md)** §6–7.
 
 Create the lightest and best client delivery experience for photographers.
 
-**Status**: MVP1 feature-complete in app — apply SQL migrations on your Supabase project for full runtime. See PRODUCT.md for MVP2.
+**Status**: MVP1 + MVP2 features shipped on production hosts; Stripe **test** billing verified. Live charges + wedding dry-run still open — see PRODUCT.md §6.
 
 ---
 

@@ -4,9 +4,9 @@
 |--|--|
 | **Product** | Pofo (`pofo-web`) |
 | **Repo** | https://github.com/yky32/pofo-web |
-| **Status** | MVP1 shipped · **MVP2 features shipped** · validation / ops remaining |
+| **Status** | MVP1 shipped · **MVP2 features shipped** · **test billing verified** · live Stripe + wedding dry-run later |
 | **Sources** | DESIGN archive (merged), MVP2 checklist PDF, README, setup docs |
-| **Last updated** | 2026-07-28 (MVP2 feature readiness + Stripe + host split) |
+| **Last updated** | 2026-07-28 (ops refresh: Stripe test E2E, webhook, SQL applied) |
 | **Production** | Marketing [www.pofo.work](https://www.pofo.work) · App [app.pofo.work](https://app.pofo.work) |
 
 This is the **single product source of truth**: vision, domain language, MVP1/MVP2 shipped status, and engineering guardrails. Day-to-day setup stays in `README.md` / `supabase/SETUP.md`.
@@ -284,11 +284,11 @@ https://app.example/s/northlight   ← public brand presence
 |------|--------|
 | P0 RAW / proofing / upload / status | ✅ shipped |
 | P1 email + branding + portfolio + display URLs | ✅ shipped |
-| Free/Solo/Pro limits + Stripe Checkout / portal / webhooks | ✅ shipped (test catalog; webhook secret may still need ops) |
+| Free/Solo/Pro limits + Stripe Checkout / portal / webhooks | ✅ shipped + **test E2E verified** (Pro paid, invoice, plan sync) |
 | Host split www / app / studio | ✅ shipped |
-| SQL migrations under `supabase/` + apply script | ✅ documented |
+| SQL migrations under `supabase/` + apply script | ✅ documented + **prod apply for Stripe columns** |
 
-**MVP2 feature set is code-complete on `main`.** Remaining work is **ops** (SQL apply, Stripe webhook secret, portal enable) and **validation** (real job below).
+**MVP2 feature set is code-complete on `main`.** Test billing path is proven. Remaining: **wedding-scale validation** dry-run; **live Stripe** when ready for real charges.
 
 ### Success criteria (one real job) — validation
 
@@ -313,11 +313,12 @@ Product *supports* each step; checkboxes track a completed dry-run:
 
 ### Ops checklist (production)
 
-- [ ] Apply remaining SQL (incl. `features-stripe.sql`, display-urls, notify, share-message) on prod Supabase
-- [ ] `STRIPE_WEBHOOK_SECRET` on Vercel + Dashboard endpoint → `https://app.pofo.work/api/stripe/webhook`
-- [ ] Customer Portal enabled (test, then live)
+- [x] `features-stripe.sql` applied on prod Supabase (`stripe_customer_id` / sub / price)
+- [x] `STRIPE_WEBHOOK_SECRET` on Vercel Production + endpoint `https://app.pofo.work/api/stripe/webhook`
+- [x] Stripe **test** catalog (Solo/Pro monthly+annual) + Checkout E2E (card 4242 → Pro active + paid invoice)
+- [x] Customer Portal path in app (open from Plan & billing; enable in Dashboard if prompted)
 - [ ] Optional: Stripe Tax registrations + `STRIPE_AUTOMATIC_TAX=1`
-- [ ] Live keys only at public paid launch
+- [ ] **Live** API keys / prices / webhook — public paid launch only (stay on test until then)
 
 ---
 
@@ -758,10 +759,11 @@ Service role key is **server-only** (required for private client images).
 |-------|--------|
 | Features (P0/P1 + Stripe + hosts) | ✅ shipped |
 | Docs + SQL pack documented | ✅ |
-| Ops (webhook, SQL apply, portal) | ⬜ production setup |
+| Ops (webhook, SQL apply, test billing E2E) | ✅ test mode |
+| Live Stripe (real charges) | ⏸ deferred |
 | Validation (500+ wedding, mobile, expiry) | ⬜ dry-run |
 
-One real 500+ mixed JPEG/RAW wedding · mobile client proof · download fails after expiry · webhook + SQL live.
+One real 500+ mixed JPEG/RAW wedding · mobile client proof · download fails after expiry.
 
 ---
 
@@ -833,7 +835,9 @@ Apply: `supabase/features-teams.sql`
 | SQL Stripe columns | `supabase/features-stripe.sql` |
 | Integration plan | `docs/STRIPE.md` |
 
-**Billing provider:** Stripe Checkout + Customer Portal + webhooks when `STRIPE_SECRET_KEY` is set; `setPlanStub` only without Stripe / non-prod. Test catalog (Solo/Pro monthly+annual) created; set `STRIPE_WEBHOOK_SECRET` for plan sync after pay.
+**Billing provider:** Stripe Checkout + Customer Portal + webhooks when `STRIPE_SECRET_KEY` is set; `setPlanStub` only without Stripe / non-prod.
+
+**Test mode (current):** catalog, webhook, and E2E verified (Pro monthly paid → invoice → `profiles.plan = pro`). **Live mode:** deferred — recreate prices/keys/webhook when ready for real charges (see `docs/STRIPE.md`).
 
 Apply: `supabase/features-plans.sql` + `supabase/features-stripe.sql`
 
@@ -843,11 +847,12 @@ Apply: `supabase/features-plans.sql` + `supabase/features-stripe.sql`
 
 | Phase | Focus |
 |-------|--------|
-| **Validate MVP2** | Design-partner wedding dry-run; mobile; expiry; webhook ops |
+| **Validate MVP2** | Design-partner wedding dry-run; mobile proofing; download after expiry |
+| **Billing live** | Switch test → live keys/prices/webhook when ready for real charges |
 | **Team** | Invites, roles UI, shared projects polish |
 | **Public brand** | Custom domain, OG images, SEO portfolio; `{slug}.pofo.work` wildcard |
 | **Smart assist** | Optional AI tags / face clusters — never block delivery |
-| **Billing v2** | Live mode, Tax, seat / team pricing |
+| **Billing v2** | Tax, seat / team pricing |
 | **Hardening** | Rate limits, cleanup jobs, E2E tests, monitoring |
 
 ---
