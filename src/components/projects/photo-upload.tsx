@@ -10,7 +10,6 @@ import {
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ImagePlus, Loader2, Upload } from "lucide-react";
-import { processProjectPreviews } from "@/actions/previews";
 import { registerUploadedShots } from "@/actions/shots";
 import {
   prepareBatchUpload,
@@ -57,9 +56,6 @@ export type PhotoUploadVariant = "hero" | "compact";
 
 function friendlyUploadError(raw: string): string {
   const m = raw.toLowerCase();
-  if (m.includes("sharp") || m.includes("image processor")) {
-    return "Photos may have uploaded, but server previews failed (image library). Refresh the gallery — originals are usually fine.";
-  }
   if (
     m.includes("server components render") ||
     m.includes("omitted in production") ||
@@ -501,12 +497,8 @@ export function PhotoUpload({
             : `${registered} shot${registered === 1 ? "" : "s"} added`;
         setSuccess(okMsg);
         setFinishPhase("refreshing");
-        setFinishLabel("Loading previews…");
+        setFinishLabel("Loading gallery…");
         setBusy(false);
-        // Best-effort server derivatives for any pending JPEG rows (non-blocking)
-        void processProjectPreviews({ projectId, limit: 40 }).catch(() => {
-          /* cron / manual Build previews is the fallback */
-        });
         startRefresh(() => {
           try {
             router.refresh();
