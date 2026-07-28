@@ -4,11 +4,12 @@
 |--|--|
 | **Product** | Pofo (`pofo-web`) |
 | **Repo** | https://github.com/yky32/pofo-web |
-| **Status** | MVP1 shipped in app · MVP2 defined |
+| **Status** | MVP1 shipped · **MVP2 features shipped** · validation / ops remaining |
 | **Sources** | DESIGN archive (merged), MVP2 checklist PDF, README, setup docs |
-| **Last updated** | 2026-07-24 (URL naming `/g` `/s` documented) |
+| **Last updated** | 2026-07-28 (MVP2 feature readiness + Stripe + host split) |
+| **Production** | Marketing [www.pofo.work](https://www.pofo.work) · App [app.pofo.work](https://app.pofo.work) |
 
-This is the **single product source of truth**: vision, domain language, MVP1 shipped status, MVP2 scope, and engineering guardrails. Day-to-day setup stays in `README.md` / `supabase/SETUP.md`.
+This is the **single product source of truth**: vision, domain language, MVP1/MVP2 shipped status, and engineering guardrails. Day-to-day setup stays in `README.md` / `supabase/SETUP.md`.
 
 ---
 
@@ -277,7 +278,21 @@ https://app.example/s/northlight   ← public brand presence
 
 **Goal:** Photographer can finish a **wedding delivery without Google Drive / WhatsApp file chaos**.
 
-### Success criteria (one real job)
+### Feature readiness (engineering)
+
+| Area | Status |
+|------|--------|
+| P0 RAW / proofing / upload / status | ✅ shipped |
+| P1 email + branding + portfolio + display URLs | ✅ shipped |
+| Free/Solo/Pro limits + Stripe Checkout / portal / webhooks | ✅ shipped (test catalog; webhook secret may still need ops) |
+| Host split www / app / studio | ✅ shipped |
+| SQL migrations under `supabase/` + apply script | ✅ documented |
+
+**MVP2 feature set is code-complete on `main`.** Remaining work is **ops** (SQL apply, Stripe webhook secret, portal enable) and **validation** (real job below).
+
+### Success criteria (one real job) — validation
+
+Product *supports* each step; checkboxes track a completed dry-run:
 
 - [ ] Upload **JPEG + RAW** (hundreds of files)
 - [ ] Create private link in minutes
@@ -293,8 +308,16 @@ https://app.example/s/northlight   ← public brand presence
 - [ ] One internal test wedding (500+ files, mixed JPEG/RAW)
 - [ ] Client proofing path tested on **mobile**
 - [ ] Download path tested **after expiry** (must fail cleanly)
-- [ ] README + this PRODUCT.md aligned
-- [ ] Migration scripts documented under `supabase/`
+- [x] README + this PRODUCT.md aligned (MVP2 feature readiness)
+- [x] Migration scripts documented under `supabase/` (+ `scripts/supabase-apply-schema.sh`)
+
+### Ops checklist (production)
+
+- [ ] Apply remaining SQL (incl. `features-stripe.sql`, display-urls, notify, share-message) on prod Supabase
+- [ ] `STRIPE_WEBHOOK_SECRET` on Vercel + Dashboard endpoint → `https://app.pofo.work/api/stripe/webhook`
+- [ ] Customer Portal enabled (test, then live)
+- [ ] Optional: Stripe Tax registrations + `STRIPE_AUTOMATIC_TAX=1`
+- [ ] Live keys only at public paid launch
 
 ---
 
@@ -367,21 +390,21 @@ https://app.example/s/northlight   ← public brand presence
 
 ### Nice if time
 
-- Client-side embedded JPEG extract from RAW (best-effort)
-- Background worker for pending previews
-- Gallery virtualization for 1000+ shots
-- Storage quota warning
-- WhatsApp notify (later; email first)
+- [ ] Client-side embedded JPEG extract from RAW (best-effort)
+- [x] Background worker for pending previews (Sharp cron daily on Hobby + manual **Build previews**)
+- [ ] Gallery virtualization for 1000+ shots
+- [x] Storage quota warning (plan soft banner ~80% + hard block on create/upload)
+- [ ] WhatsApp notify (later; email first)
 
 ### Explicitly NOT in MVP2
 
-- Team accounts / roles  
-- Contracts / invoices / deposits  
+- Full team invites / roles UI (team foundation only — §15b)  
+- Contracts / invoices / deposits (Stripe invoices for **subscriptions** are in scope via Billing)  
 - Print store  
 - Full CRM  
 - AI culling  
 - Full video delivery pipeline  
-- ~~Billing (design sketch only)~~ → **v1 Free-first plans live** (see §15c)
+- ~~Billing stub only~~ → **Stripe Checkout + portal + webhooks** when configured (see §15c, `docs/STRIPE.md`)
 
 ### Engineering guardrails (always)
 
@@ -701,9 +724,10 @@ Service role key is **server-only** (required for private client images).
 
 ### Explicitly later (post-MVP2)
 
-- Team accounts & multi-user studios  
+- Full team invites, roles UI, shared projects polish  
 - Custom domains for portfolio  
-- Stripe / real billing provider (plan columns + stub upgrade exist)  
+- Seat pricing / team billing  
+- Stripe Tax go-live + live-mode keys  
 - Resumable multipart for huge RAWs (if needed)  
 - Video delivery  
 - WhatsApp / SMS notifications  
@@ -730,7 +754,14 @@ Service role key is **server-only** (required for private client images).
 
 ### MVP2 DoD (repeat)
 
-One real 500+ mixed JPEG/RAW wedding · mobile client proof · download fails after expiry · docs updated · SQL migrations idempotent.
+| Layer | Status |
+|-------|--------|
+| Features (P0/P1 + Stripe + hosts) | ✅ shipped |
+| Docs + SQL pack documented | ✅ |
+| Ops (webhook, SQL apply, portal) | ⬜ production setup |
+| Validation (500+ wedding, mobile, expiry) | ⬜ dry-run |
+
+One real 500+ mixed JPEG/RAW wedding · mobile client proof · download fails after expiry · webhook + SQL live.
 
 ---
 
@@ -791,16 +822,20 @@ Apply: `supabase/features-teams.sql`
 | Piece | Path |
 |-------|------|
 | Plan definitions | `src/lib/plans.ts` |
-| Usage / stub upgrade | `src/actions/billing.ts` |
+| Usage / Checkout / portal | `src/actions/billing.ts` |
+| Stripe client + price map | `src/lib/stripe.ts` |
+| Webhooks | `src/app/api/stripe/webhook/route.ts` |
 | Marketing + settings wall | `src/components/billing/pricing-wall.tsx` |
 | Usage card | `src/components/billing/plan-usage-card.tsx` |
 | Soft banner | `src/components/billing/soft-limit-banner.tsx` |
 | Hard modal | `src/components/billing/upgrade-modal.tsx` |
-| SQL | `supabase/features-plans.sql` |
+| SQL plans | `supabase/features-plans.sql` |
+| SQL Stripe columns | `supabase/features-stripe.sql` |
+| Integration plan | `docs/STRIPE.md` |
 
-**Billing provider:** Stripe Checkout + Customer Portal + webhooks when `STRIPE_SECRET_KEY` is set; `setPlanStub` only without Stripe / non-prod. See `docs/STRIPE.md`.
+**Billing provider:** Stripe Checkout + Customer Portal + webhooks when `STRIPE_SECRET_KEY` is set; `setPlanStub` only without Stripe / non-prod. Test catalog (Solo/Pro monthly+annual) created; set `STRIPE_WEBHOOK_SECRET` for plan sync after pay.
 
-Apply: `supabase/features-plans.sql`
+Apply: `supabase/features-plans.sql` + `supabase/features-stripe.sql`
 
 ---
 
@@ -808,10 +843,11 @@ Apply: `supabase/features-plans.sql`
 
 | Phase | Focus |
 |-------|--------|
+| **Validate MVP2** | Design-partner wedding dry-run; mobile; expiry; webhook ops |
 | **Team** | Invites, roles UI, shared projects polish |
-| **Public brand** | Custom domain, OG images, SEO portfolio |
+| **Public brand** | Custom domain, OG images, SEO portfolio; `{slug}.pofo.work` wildcard |
 | **Smart assist** | Optional AI tags / face clusters — never block delivery |
-| **Billing** | Stripe / real checkout; invoices; seat pricing later |
+| **Billing v2** | Live mode, Tax, seat / team pricing |
 | **Hardening** | Rate limits, cleanup jobs, E2E tests, monitoring |
 
 ---

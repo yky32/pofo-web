@@ -70,28 +70,26 @@ bun run ci       # lint + typecheck + build
 
 Push to `main` → GitHub Actions verify + Vercel deploy. See [docs/CI.md](docs/CI.md).
 
-## MVP1 roadmap
+## Roadmap readiness
 
-- [x] App scaffold (Next.js 15, Tailwind, shadcn)
-- [x] Marketing site + dashboard shell
-- [x] Supabase auth (email + Google/Apple)
-- [x] Create project + upload batch
-- [x] Contact sheet (mosaic, bulk delete, notes/flags)
-- [x] Share links (password, expiry, revoke, email)
-- [x] Client gallery + proofing + bulk select
-- [x] Watermarked previews
-- [x] Download full / proof ZIPs
-- [x] Status control + delivery stepper
-- [x] Portfolio publish + public studio page
-- [x] Original download window
-- [x] Share analytics
-- [x] R2 switchable storage (optional)
-- [x] RAW + JPEG pairing (basename) + download split
-- [x] Preview worker (Sharp on JPEG; cron + manual)
-- [x] Client “I’m done selecting” + photographer notify
-- [x] Project tags + library filter
-- [x] Live Stripe billing (Checkout + portal + webhooks; see docs/STRIPE.md)
-- [ ] Full team invites
+### MVP1 — shipped
+Scaffold, auth, projects/upload, contact sheet, share links, client proofing, ZIPs, status, portfolio, analytics, R2 optional, tags.
+
+### MVP2 — **features shipped** (validation open)
+- [x] RAW + preview pipeline + display URL signing  
+- [x] Proofing, exports, lock on final, “I’m done selecting”  
+- [x] Notifications (share, proof complete, open, selections) + email templates  
+- [x] Light branding (logo, share message)  
+- [x] Portfolio loop  
+- [x] Stripe Checkout + Customer Portal + webhooks (see [docs/STRIPE.md](./docs/STRIPE.md))  
+- [x] Host split: [www.pofo.work](https://www.pofo.work) marketing · [app.pofo.work](https://app.pofo.work) product  
+- [ ] Ops: webhook secret, `features-stripe.sql` on prod, Customer Portal enable  
+- [ ] Validation: 500+ mixed wedding dry-run, mobile, download after expiry  
+
+### Later
+- [ ] Full team invites  
+
+Canonical detail: **[PRODUCT.md](./PRODUCT.md)** §6–7.
 
 ## Product docs
 
@@ -100,6 +98,7 @@ Push to `main` → GitHub Actions verify + Vercel deploy. See [docs/CI.md](docs/
 | **[PRODUCT.md](./PRODUCT.md)** | **Canonical product + MVP1/MVP2 scope** |
 | [supabase/SETUP.md](./supabase/SETUP.md) | Database setup |
 | [docs/CI.md](./docs/CI.md) | CI / deploy secrets |
+| [docs/STRIPE.md](./docs/STRIPE.md) | Stripe Billing setup |
 | [docs/BATCH_UPLOAD.md](./docs/BATCH_UPLOAD.md) | Large-batch upload engineering |
 | [docs/DESIGN_PARTNER.md](./docs/DESIGN_PARTNER.md) | Onboard 3–5 design partners |
 | [docs/TEST.md](./docs/TEST.md) | Wedding-scale QA checklist |
