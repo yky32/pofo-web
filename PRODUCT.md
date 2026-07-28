@@ -798,7 +798,7 @@ Apply: `supabase/features-teams.sql`
 | Hard modal | `src/components/billing/upgrade-modal.tsx` |
 | SQL | `supabase/features-plans.sql` |
 
-**Billing provider:** stub only (`setPlanStub`). No Stripe in v1.
+**Billing provider:** Stripe Checkout + Customer Portal + webhooks when `STRIPE_SECRET_KEY` is set; `setPlanStub` only without Stripe / non-prod. See `docs/STRIPE.md`.
 
 Apply: `supabase/features-plans.sql`
 

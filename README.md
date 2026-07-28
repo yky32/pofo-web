@@ -90,7 +90,7 @@ Push to `main` → GitHub Actions verify + Vercel deploy. See [docs/CI.md](docs/
 - [x] Preview worker (Sharp on JPEG; cron + manual)
 - [x] Client “I’m done selecting” + photographer notify
 - [x] Project tags + library filter
-- [ ] Live Stripe billing (Free-first plans in app)
+- [x] Live Stripe billing (Checkout + portal + webhooks; see docs/STRIPE.md)
 - [ ] Full team invites
 
 ## Product docs
