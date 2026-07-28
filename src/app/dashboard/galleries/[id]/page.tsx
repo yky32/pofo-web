@@ -16,7 +16,6 @@ import { ContactSheet } from "@/components/projects/contact-sheet";
 import { DeliveryStepper } from "@/components/projects/delivery-stepper";
 import { ExportSelectionButton } from "@/components/projects/export-selection-button";
 import { PhotoUpload } from "@/components/projects/photo-upload";
-import { ProcessPreviewsButton } from "@/components/projects/process-previews-button";
 import { ProjectMemoryMeta } from "@/components/projects/project-memory-meta";
 import { ProjectSettingsPanel } from "@/components/projects/project-settings-panel";
 import { ProjectStatusControl } from "@/components/projects/project-status-control";
@@ -203,7 +202,6 @@ export default async function GalleryDetailPage({
               <PhotoUpload projectId={gallery.id} variant="compact" />
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
-              <ProcessPreviewsButton projectId={gallery.id} />
               <ShareLinkPanel
                 projectId={gallery.id}
                 links={shareLinks}
