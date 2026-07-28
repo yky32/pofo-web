@@ -6,9 +6,31 @@ export type HostContext =
   | { kind: "studio"; slug: string }
   | { kind: "unknown" };
 
+function hostnameFromAppUrl(): string | null {
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** Apex for studio subdomains, e.g. pofo.work (no protocol). */
+function rootDomain(): string | null {
+  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim().toLowerCase();
+  if (root) return root.replace(/^\.+|\.+$/g, "");
+  return null;
+}
+
 /**
  * Parse request Host into marketing / app / studio-subdomain.
- * Supports: app.pofo.app, {slug}.pofo.app, {slug}.localhost, localhost, *.vercel.app
+ * Supports:
+ * - localhost / {slug}.localhost
+ * - NEXT_PUBLIC_APP_URL host (e.g. pofo.work, pofo-web.vercel.app)
+ * - NEXT_PUBLIC_ROOT_DOMAIN → app / www / {slug}.{root}
+ * - legacy pofo.app hardcodes
+ * - *.vercel.app
  */
 export function parseHost(hostHeader: string | null | undefined): HostContext {
   if (!hostHeader) return { kind: "unknown" };
@@ -27,9 +49,41 @@ export function parseHost(hostHeader: string | null | undefined): HostContext {
     return { kind: "unknown" };
   }
 
-  // Production-style
+  // Configured production app URL host (e.g. pofo.work, pofo-web.vercel.app)
+  const appHost = hostnameFromAppUrl();
+  if (appHost && (host === appHost || host === `www.${appHost}`)) {
+    return { kind: "app" };
+  }
+
+  // Configured root domain: apex + www = app (single-host deploy);
+  // app.{root} = app; {slug}.{root} = studio
+  const root = rootDomain();
+  if (root) {
+    if (host === root || host === `www.${root}`) {
+      // Single production host — full app (marketing + dashboard)
+      return { kind: "app" };
+    }
+    if (host === `app.${root}`) {
+      return { kind: "app" };
+    }
+    if (host.endsWith(`.${root}`)) {
+      const slug = host.slice(0, -(root.length + 1));
+      if (
+        slug &&
+        !slug.includes(".") &&
+        !RESERVED_SLUGS.has(slug) &&
+        slug !== "www" &&
+        slug !== "app"
+      ) {
+        return { kind: "studio", slug };
+      }
+      return { kind: "unknown" };
+    }
+  }
+
+  // Legacy pofo.app hardcodes (pre–ROOT_DOMAIN)
   if (host === "app.pofo.app") return { kind: "app" };
-  if (host === "pofo.app" || host === "www.pofo.app") return { kind: "marketing" };
+  if (host === "pofo.app" || host === "www.pofo.app") return { kind: "app" };
 
   if (host.endsWith(".pofo.app")) {
     const slug = host.slice(0, -".pofo.app".length);
@@ -50,6 +104,11 @@ export function parseHost(hostHeader: string | null | undefined): HostContext {
     return { kind: "app" };
   }
 
+  // Bare custom apex without env still on this project (common: pofo.work)
+  if (host === "pofo.work" || host === "www.pofo.work") {
+    return { kind: "app" };
+  }
+
   return { kind: "unknown" };
 }
 
@@ -63,14 +122,15 @@ export function studioSlugFromHeaders(headers: Headers): string | null {
 
 /**
  * Public portfolio URL for a studio slug.
- * Prefer subdomain: `{slug}.pofo.app` or `{slug}.localhost:port`.
+ * Prefer subdomain: `{slug}.{ROOT_DOMAIN}` or `{slug}.localhost:port`.
  * Path `/s/{slug}` is only a last-resort fallback (e.g. plain Vercel host).
  */
 export function studioPublicBaseUrl(slug: string, appUrl?: string) {
   const clean = slug.trim().toLowerCase();
-  if (!clean) return appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  if (!clean)
+    return appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN; // e.g. pofo.app
+  const root = rootDomain(); // e.g. pofo.work
   if (root) {
     return `https://${clean}.${root}`;
   }
@@ -99,10 +159,10 @@ export function studioPublicBaseUrl(slug: string, appUrl?: string) {
 
 /**
  * True when we can serve public surfaces on a real studio host
- * (`{slug}.pofo.app` or `{slug}.localhost`), not path `/s/{slug}`.
+ * (`{slug}.{ROOT_DOMAIN}` or `{slug}.localhost`), not path `/s/{slug}`.
  */
 export function hasStudioSubdomainRouting(appUrl?: string): boolean {
-  if (process.env.NEXT_PUBLIC_ROOT_DOMAIN) return true;
+  if (rootDomain()) return true;
   const base = (
     appUrl ??
     process.env.NEXT_PUBLIC_APP_URL ??
@@ -118,7 +178,7 @@ export function hasStudioSubdomainRouting(appUrl?: string): boolean {
 
 /**
  * Client proofing gallery URL.
- * Prefer studio host: `https://yky32is.pofo.app/g/{token}` or local `yky32is.localhost/g/{token}`.
+ * Prefer studio host: `https://{slug}.{ROOT}/g/{token}` or local `{slug}.localhost/g/{token}`.
  * Never under `/s/{slug}` — that path is portfolio only.
  * Without subdomain routing, app-host `/g/{token}` (token remains the secret).
  */

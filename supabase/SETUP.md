@@ -130,7 +130,7 @@ Re-running the scripts is safe (idempotent).
 Add the same `NEXT_PUBLIC_*` vars in  
 **Vercel → Project → Settings → Environment Variables**, then redeploy.
 
-Set `NEXT_PUBLIC_APP_URL=https://pofo-web.vercel.app` (or your domain).
+Set `NEXT_PUBLIC_APP_URL=https://pofo.work` (or `https://pofo-web.vercel.app` until DNS is valid).
 
 ---
 
@@ -157,10 +157,10 @@ This adds:
 App env (optional):
 
 ```bash
-NEXT_PUBLIC_ROOT_DOMAIN=pofo.app
+NEXT_PUBLIC_ROOT_DOMAIN=pofo.work
 ```
 
-Until DNS is live, studio pages use `/s/{slug}` and local `{slug}.localhost:3000`.
+Until wildcard DNS is live, leave `ROOT_DOMAIN` unset — studio pages use `/s/{slug}` and local `{slug}.localhost:3000`.
 
 ## 7. Social login (Google / Apple) — Triftly-style OAuth
 
@@ -181,11 +181,13 @@ Pofo uses the same Supabase OAuth pattern as Triftly (provider → redirect → 
 
 ```
 http://localhost:3000/auth/callback
+https://pofo.work/auth/callback
+https://pofo.work/**
 https://pofo-web.vercel.app/auth/callback
-https://YOUR_DOMAIN/auth/callback
+https://pofo-web.vercel.app/**
 ```
 
-4. Site URL: `http://localhost:3000` (dev) or production app URL  
+4. Site URL: `http://localhost:3000` (dev) or `https://pofo.work` (prod)  
 
 ### Google Cloud Console
 
@@ -210,7 +212,7 @@ Improves `handle_new_user` for OAuth `full_name` / `picture` → profile + slug.
 NEXT_PUBLIC_APP_URL=http://localhost:3000   # must match redirect host
 ```
 
-Production: set the same on Vercel (`https://pofo-web.vercel.app`).
+Production: set the same on Vercel (`https://pofo.work`).
 
 ## 8. Multiple providers on one account (Google + Apple + email)
 

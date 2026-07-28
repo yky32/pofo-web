@@ -14,7 +14,7 @@ if [ -z "$SUPABASE_URL" ]; then
   exit 1
 fi
 
-SITE_URL="${POFO_SITE_URL:-https://pofo-web.vercel.app}"
+SITE_URL="${POFO_SITE_URL:-https://pofo.work}"
 
 list_contains() {
   # $1=haystack (comma-separated), $2=needle
