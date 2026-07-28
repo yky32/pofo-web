@@ -2,6 +2,8 @@
 
 Use this to onboard **3–5 photographers** without calling Pofo a public product.
 
+**Product readiness (2026-07-28):** MVP2 **features are shipped** on production hosts (`www` / `app`). Before partners: apply SQL pack (incl. Stripe columns if testing paid plans), confirm Resend + service role, set Stripe webhook secret if upgrades are offered. Full checklist: root `PRODUCT.md` §6.
+
 ## Your setup (once)
 
 1. **App URL**
