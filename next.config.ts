@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  // Keep sharp out of the Turbopack server bundle so the correct
+  // platform native binary is resolved at runtime on Vercel (linux-x64).
+  serverExternalPackages: ["sharp"],
   images: {
     remotePatterns: [
       {

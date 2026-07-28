@@ -1,9 +1,12 @@
 /**
  * Server-side web derivatives via Sharp (JPEG sources only).
  * Pure RAW without a JPEG original stays pending — no libraw.
+ *
+ * Sharp is loaded lazily so a missing linux native binary (common with
+ * bun install caches on Vercel) cannot crash prepareBatchUpload /
+ * registerUploadedShots on the same gallery page.
  */
 
-import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   previewObjectKey,
@@ -13,6 +16,29 @@ import { SHOTS_BUCKET } from "@/lib/storage";
 
 const THUMB_EDGE = 720;
 const PREVIEW_EDGE = 1800;
+
+type SharpFn = typeof import("sharp");
+
+let sharpLoader: Promise<SharpFn> | null = null;
+
+async function loadSharp(): Promise<SharpFn> {
+  if (!sharpLoader) {
+    sharpLoader = import("sharp")
+      .then((m) => {
+        // CJS interop: some bundlers put the fn on .default
+        const mod = m as { default?: SharpFn } & SharpFn;
+        return (mod.default ?? mod) as SharpFn;
+      })
+      .catch((e) => {
+        sharpLoader = null;
+        const detail = e instanceof Error ? e.message : String(e);
+        throw new Error(
+          `Image processor (sharp) unavailable on this server: ${detail}`
+        );
+      });
+  }
+  return sharpLoader;
+}
 
 function isJpegish(key: string, mime?: string | null) {
   if (mime && /^image\/(jpeg|jpg|png|webp)$/i.test(mime)) return true;
@@ -95,6 +121,19 @@ export async function processPendingPreviews(
   let failed = 0;
   let skipped = 0;
   const errors: string[] = [];
+
+  let sharp: SharpFn;
+  try {
+    sharp = await loadSharp();
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "sharp unavailable";
+    return {
+      processed: 0,
+      failed: rows.length,
+      skipped: 0,
+      errors: [msg],
+    };
+  }
 
   for (const row of rows ?? []) {
     const s = row as {
