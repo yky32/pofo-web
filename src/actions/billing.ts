@@ -133,159 +133,258 @@ export async function setPlanStub(input: {
   };
 }
 
+/**
+ * Resolve a valid Stripe Customer for this user.
+ * Recreates if the stored id is missing in Stripe (deleted / wrong account).
+ */
+async function ensureStripeCustomer(input: {
+  userId: string;
+  email?: string | null;
+  studioName?: string | null;
+  displayName?: string | null;
+  existingCustomerId?: string | null;
+}): Promise<{ customerId: string } | { error: string }> {
+  const supabase = await createClient();
+  const stripe = getStripe();
+  let customerId = input.existingCustomerId?.trim() || null;
+
+  if (customerId) {
+    try {
+      const existing = await stripe.customers.retrieve(customerId);
+      if (!("deleted" in existing && existing.deleted)) {
+        return { customerId };
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      // Stale id from a previous sandbox / deleted customer
+      if (
+        msg.includes("No such customer") ||
+        msg.includes("resource_missing")
+      ) {
+        console.warn("stale stripe_customer_id, recreating", customerId);
+        customerId = null;
+      } else {
+        console.error("stripe.customers.retrieve", msg);
+        return { error: "Could not reach Stripe. Try again in a moment." };
+      }
+    }
+  }
+
+  try {
+    const customer = await stripe.customers.create({
+      email: input.email ?? undefined,
+      name: input.studioName || input.displayName || undefined,
+      metadata: { supabase_user_id: input.userId },
+    });
+    customerId = customer.id;
+  } catch (e) {
+    console.error("stripe.customers.create", e);
+    return {
+      error:
+        e instanceof Error
+          ? e.message
+          : "Could not create Stripe customer.",
+    };
+  }
+
+  const { error: upErr } = await supabase
+    .from("profiles")
+    .update({ stripe_customer_id: customerId })
+    .eq("id", input.userId);
+
+  if (upErr) {
+    if (
+      upErr.message.includes("stripe_customer_id") ||
+      upErr.code === "42703"
+    ) {
+      return {
+        error: "Run supabase/features-stripe.sql, then try upgrade again.",
+      };
+    }
+    console.error("save stripe_customer_id", upErr.message);
+  }
+
+  return { customerId: customerId! };
+}
+
 /** Start Stripe Checkout for Solo/Pro. Redirects the browser to Stripe. */
 export async function startCheckout(input: {
   plan: PaidPlanId;
   interval?: BillingInterval;
 }): Promise<BillingActionState> {
-  if (!isSupabaseConfigured()) {
-    return { error: "Supabase is not configured." };
-  }
-  if (!isStripeConfigured()) {
-    return {
-      error:
-        "Stripe is not configured. Add STRIPE_SECRET_KEY and price IDs, or use the stub in non-production.",
-    };
-  }
-
-  const plan = input.plan === "pro" ? "pro" : "solo";
-  const interval: BillingInterval =
-    input.interval === "annual" ? "annual" : "monthly";
-  const priceId = stripePriceId(plan, interval);
-  if (!priceId) {
-    return {
-      error: `Missing Stripe price for ${plan} ${interval}. Set STRIPE_PRICE_${plan.toUpperCase()}_${interval === "annual" ? "ANNUAL" : "MONTHLY"}.`,
-    };
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Sign in to upgrade." };
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(
-      "stripe_customer_id, display_name, studio_name, plan, billing_interval"
-    )
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const stripe = getStripe();
-  let customerId = (profile as { stripe_customer_id?: string | null } | null)
-    ?.stripe_customer_id;
-
-  if (!customerId) {
-    const customer = await stripe.customers.create({
-      email: user.email ?? undefined,
-      name:
-        (profile as { studio_name?: string | null } | null)?.studio_name ||
-        (profile as { display_name?: string | null } | null)?.display_name ||
-        undefined,
-      metadata: {
-        supabase_user_id: user.id,
-      },
-    });
-    customerId = customer.id;
-    const { error: upErr } = await supabase
-      .from("profiles")
-      .update({ stripe_customer_id: customerId })
-      .eq("id", user.id);
-    if (upErr) {
-      // Column missing until features-stripe.sql
-      if (
-        upErr.message.includes("stripe_customer_id") ||
-        upErr.code === "42703"
-      ) {
-        return {
-          error:
-            "Run supabase/features-stripe.sql, then try upgrade again.",
-        };
-      }
-      console.error("save stripe_customer_id", upErr.message);
+  try {
+    if (!isSupabaseConfigured()) {
+      return { error: "Supabase is not configured." };
     }
-  }
+    if (!isStripeConfigured()) {
+      return {
+        error:
+          "Stripe is not configured. Add STRIPE_SECRET_KEY and price IDs, or use the stub in non-production.",
+      };
+    }
 
-  const app = getAppUrl();
-  const session = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    customer: customerId,
-    client_reference_id: user.id,
-    line_items: [{ price: priceId, quantity: 1 }],
-    success_url: `${app}/dashboard/settings/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${app}/dashboard/settings/billing?checkout=cancel`,
-    allow_promotion_codes: true,
-    billing_address_collection: "auto",
-    // Omit payment_method_types — dynamic payment methods from Dashboard
-    ...(stripeAutomaticTaxEnabled()
-      ? {
-          automatic_tax: { enabled: true },
-          customer_update: { address: "auto" as const },
-        }
-      : {}),
-    metadata: {
-      supabase_user_id: user.id,
-      plan,
-      interval,
-    },
-    subscription_data: {
+    const plan = input.plan === "pro" ? "pro" : "solo";
+    const interval: BillingInterval =
+      input.interval === "annual" ? "annual" : "monthly";
+    const priceId = stripePriceId(plan, interval);
+    if (!priceId) {
+      return {
+        error: `Missing Stripe price for ${plan} ${interval}. Set STRIPE_PRICE_${plan.toUpperCase()}_${interval === "annual" ? "ANNUAL" : "MONTHLY"}.`,
+      };
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { error: "Sign in to upgrade." };
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select(
+        "stripe_customer_id, display_name, studio_name, plan, billing_interval"
+      )
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const ensured = await ensureStripeCustomer({
+      userId: user.id,
+      email: user.email,
+      studioName:
+        (profile as { studio_name?: string | null } | null)?.studio_name ??
+        null,
+      displayName:
+        (profile as { display_name?: string | null } | null)?.display_name ??
+        null,
+      existingCustomerId:
+        (profile as { stripe_customer_id?: string | null } | null)
+          ?.stripe_customer_id ?? null,
+    });
+    if ("error" in ensured) return { error: ensured.error };
+
+    const stripe = getStripe();
+    const app = getAppUrl();
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      customer: ensured.customerId,
+      client_reference_id: user.id,
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${app}/dashboard/settings/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${app}/dashboard/settings/billing?checkout=cancel`,
+      allow_promotion_codes: true,
+      billing_address_collection: "auto",
+      // Omit payment_method_types — dynamic payment methods from Dashboard
+      ...(stripeAutomaticTaxEnabled()
+        ? {
+            automatic_tax: { enabled: true },
+            customer_update: { address: "auto" as const },
+          }
+        : {}),
       metadata: {
         supabase_user_id: user.id,
         plan,
         interval,
       },
-    },
-    integration_identifier: `pofo_sub_${randomIntegrationSuffix()}`,
-  });
+      subscription_data: {
+        metadata: {
+          supabase_user_id: user.id,
+          plan,
+          interval,
+        },
+      },
+      integration_identifier: `pofo_sub_${randomIntegrationSuffix()}`,
+    });
 
-  if (!session.url) {
-    return { error: "Could not create Checkout session." };
+    if (!session.url) {
+      return { error: "Could not create Checkout session." };
+    }
+
+    redirect(session.url);
+  } catch (e) {
+    // Next.js redirect() throws a special error — rethrow it
+    if (
+      e &&
+      typeof e === "object" &&
+      "digest" in e &&
+      String((e as { digest?: string }).digest).startsWith("NEXT_REDIRECT")
+    ) {
+      throw e;
+    }
+    console.error("startCheckout", e);
+    const msg = e instanceof Error ? e.message : "Checkout failed.";
+    // Friendly stale-customer message (should be rare after ensureStripeCustomer)
+    if (msg.includes("No such customer")) {
+      return {
+        error:
+          "Billing customer was out of date. Please try Upgrade again.",
+      };
+    }
+    return { error: msg };
   }
-
-  redirect(session.url);
 }
 
 /** Open Stripe Customer Portal for invoices / cancel / payment method. */
 export async function startBillingPortal(): Promise<BillingActionState> {
-  if (!isSupabaseConfigured()) {
-    return { error: "Supabase is not configured." };
-  }
-  if (!isStripeConfigured()) {
-    return { error: "Stripe is not configured." };
-  }
+  try {
+    if (!isSupabaseConfigured()) {
+      return { error: "Supabase is not configured." };
+    }
+    if (!isStripeConfigured()) {
+      return { error: "Stripe is not configured." };
+    }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Sign in to manage billing." };
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { error: "Sign in to manage billing." };
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("stripe_customer_id")
-    .eq("id", user.id)
-    .maybeSingle();
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("stripe_customer_id, display_name, studio_name")
+      .eq("id", user.id)
+      .maybeSingle();
 
-  const customerId = (profile as { stripe_customer_id?: string | null } | null)
-    ?.stripe_customer_id;
-  if (!customerId) {
+    const ensured = await ensureStripeCustomer({
+      userId: user.id,
+      email: user.email,
+      studioName:
+        (profile as { studio_name?: string | null } | null)?.studio_name ??
+        null,
+      displayName:
+        (profile as { display_name?: string | null } | null)?.display_name ??
+        null,
+      existingCustomerId:
+        (profile as { stripe_customer_id?: string | null } | null)
+          ?.stripe_customer_id ?? null,
+    });
+    if ("error" in ensured) return { error: ensured.error };
+
+    const stripe = getStripe();
+    const portal = await stripe.billingPortal.sessions.create({
+      customer: ensured.customerId,
+      return_url: `${getAppUrl()}/dashboard/settings/billing`,
+    });
+
+    if (!portal.url) {
+      return { error: "Could not open billing portal." };
+    }
+
+    redirect(portal.url);
+  } catch (e) {
+    if (
+      e &&
+      typeof e === "object" &&
+      "digest" in e &&
+      String((e as { digest?: string }).digest).startsWith("NEXT_REDIRECT")
+    ) {
+      throw e;
+    }
+    console.error("startBillingPortal", e);
     return {
-      error: "No billing customer yet. Upgrade to Solo or Pro first.",
+      error: e instanceof Error ? e.message : "Could not open billing portal.",
     };
   }
-
-  const stripe = getStripe();
-  const portal = await stripe.billingPortal.sessions.create({
-    customer: customerId,
-    return_url: `${getAppUrl()}/dashboard/settings/billing`,
-  });
-
-  if (!portal.url) {
-    return { error: "Could not open billing portal." };
-  }
-
-  redirect(portal.url);
 }
 
 /** Apply plan from a known subscription price (webhook / post-checkout). */
