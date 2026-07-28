@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { processPendingPreviews } from "@/lib/preview-worker";
 
 /**
  * Minimum viable background preview worker.
@@ -38,11 +37,22 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const limit = Number(url.searchParams.get("limit") || 25);
 
-  const result = await processPendingPreviews(admin, {
-    limit: Number.isFinite(limit) ? limit : 25,
-  });
-
-  return NextResponse.json({ ok: true, ...result });
+  try {
+    const { processPendingPreviews } = await import("@/lib/preview-worker");
+    const result = await processPendingPreviews(admin, {
+      limit: Number.isFinite(limit) ? limit : 25,
+    });
+    return NextResponse.json({ ok: true, ...result });
+  } catch (e) {
+    console.error("process-previews cron", e);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: e instanceof Error ? e.message : "preview worker failed",
+      },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: Request) {

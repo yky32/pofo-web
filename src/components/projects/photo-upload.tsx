@@ -57,6 +57,9 @@ export type PhotoUploadVariant = "hero" | "compact";
 
 function friendlyUploadError(raw: string): string {
   const m = raw.toLowerCase();
+  if (m.includes("sharp") || m.includes("image processor")) {
+    return "Photos may have uploaded, but server previews failed (image library). Refresh the gallery — originals are usually fine.";
+  }
   if (
     m.includes("server components render") ||
     m.includes("omitted in production") ||
