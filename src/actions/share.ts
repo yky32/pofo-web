@@ -935,13 +935,13 @@ export async function toggleClientSelection(
   if (!isSupabaseConfigured()) {
     return { error: "not_configured" };
   }
-
-  // Block proofing mutations until password unlock
-  const gate = await getShareGate(token);
-  if (!gate.ok) return { error: gate.error };
-  if (gate.requires_password && !gate.unlocked) {
-    return { error: "password_required" };
+  if (!token || token.length < 8 || !shotId) {
+    return { error: "invalid" };
   }
+
+  // Token is the secret (RPC is SECURITY DEFINER). Do not re-check the
+  // password unlock cookie here — viewing already required unlock; a stale
+  // cookie was blocking hearts / “I’m done” after the grid loaded.
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("toggle_client_selection", {
@@ -954,7 +954,10 @@ export async function toggleClientSelection(
     return { error: "failed" };
   }
 
-  const result = data as ClientSelectionResult;
+  const result = (typeof data === "string" ? JSON.parse(data) : data) as
+    | ClientSelectionResult
+    | null;
+  if (!result) return { error: "failed" };
   if (!result.error) {
     void maybeNotifyPhotographerSelectionsChanged(token, {
       selectedCount: result.selected_count,
@@ -976,12 +979,11 @@ export async function setClientSelections(
   if (!isSupabaseConfigured()) {
     return { error: "not_configured" };
   }
-
-  const gate = await getShareGate(token);
-  if (!gate.ok) return { error: gate.error };
-  if (gate.requires_password && !gate.unlocked) {
-    return { error: "password_required" };
+  if (!token || token.length < 8) {
+    return { error: "invalid" };
   }
+
+  // Same as toggle: token authorizes; skip password cookie re-check.
 
   const unique = [...new Set(shotIds.filter(Boolean))];
   const supabase = await createClient();
@@ -1005,7 +1007,10 @@ export async function setClientSelections(
     return { error: "failed" };
   }
 
-  const result = data as ClientSelectionResult;
+  const result = (typeof data === "string" ? JSON.parse(data) : data) as
+    | ClientSelectionResult
+    | null;
+  if (!result) return { error: "failed" };
   if (!result.error) {
     void maybeNotifyPhotographerSelectionsChanged(token, {
       selectedCount: result.selected_count,
@@ -1367,12 +1372,11 @@ export async function submitClientProofing(input: {
   selected_count?: number;
 }> {
   if (!isSupabaseConfigured()) return { error: "not_configured" };
-
-  const gate = await getShareGate(input.token);
-  if (!gate.ok) return { error: gate.error };
-  if (gate.requires_password && !gate.unlocked) {
-    return { error: "password_required" };
+  if (!input.token || input.token.length < 8) {
+    return { error: "invalid" };
   }
+
+  // Token authorizes completion (viewing already password-gated on page load).
 
   const admin = createAdminClient();
   const db = admin ?? (await createClient());

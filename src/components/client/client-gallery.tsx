@@ -100,6 +100,35 @@ export function ClientGallery({
     return parts || "Tap hearts to proof your favorites";
   }, [initial.project]);
 
+  function proofErrorMessage(code: string | undefined): string {
+    switch (code) {
+      case "password_required":
+        return "Refresh the page and re-enter the gallery password, then try again.";
+      case "locked":
+        return "Selections are locked — your photographer finalized this gallery.";
+      case "limit_reached":
+        return `You can proof up to ${limit} photos.`;
+      case "schema_missing":
+        return "Almost there — ask your photographer to finish setup, or pick photos one by one.";
+      case "empty":
+        return "Select at least one photo before finishing.";
+      case "not_found":
+      case "expired":
+      case "revoked":
+        return "This share link is no longer available.";
+      case "invalid":
+      case "invalid_shot":
+        return "That photo isn’t available for proofing.";
+      case "failed":
+      case "not_configured":
+        return "Could not update proofing. Try again in a moment.";
+      default:
+        return code
+          ? `Could not update proofing (${code}). Try again.`
+          : "Could not update proofing. Try again.";
+    }
+  }
+
   function applyResult(
     res: {
       error?: string;
@@ -118,21 +147,17 @@ export function ClientGallery({
       return;
     }
     if (res.error === "locked") {
-      setMessage(
-        "Selections are locked — your photographer finalized this gallery."
-      );
+      setMessage(proofErrorMessage("locked"));
       if (rollback) setSelected(rollback);
       return;
     }
     if (res.error === "schema_missing") {
-      setMessage(
-        "Bulk select needs a quick database update — ask your photographer, or pick photos one by one."
-      );
+      setMessage(proofErrorMessage("schema_missing"));
       if (rollback) setSelected(rollback);
       return;
     }
     if (res.error) {
-      setMessage("Could not update proofing. Try again.");
+      setMessage(proofErrorMessage(res.error));
       if (rollback) setSelected(rollback);
       return;
     }
@@ -159,7 +184,15 @@ export function ClientGallery({
             ? `You’ve reached your limit of ${lim}. Your photographer has been notified.`
             : "Selection submitted."
         );
+      } else if (res.error) {
+        setMessage(
+          res.error === "empty"
+            ? "Selections are still saving — wait a second, then tap I’m done selecting."
+            : proofErrorMessage(res.error)
+        );
       }
+    } catch {
+      setMessage("Could not submit. Try I’m done selecting again.");
     } finally {
       setCompleteBusy(false);
     }
@@ -168,9 +201,7 @@ export function ClientGallery({
   function onToggle(shotId: string) {
     setMessage(null);
     if (proofLocked) {
-      setMessage(
-        "Selections are locked — your photographer finalized this gallery."
-      );
+      setMessage(proofErrorMessage("locked"));
       return;
     }
     if (completedAt) {
@@ -193,8 +224,13 @@ export function ClientGallery({
     }
     setSelected(next);
     startTransition(async () => {
-      const res = await toggleClientSelection(initial.token, shotId);
-      applyResult(res, prev);
+      try {
+        const res = await toggleClientSelection(initial.token, shotId);
+        applyResult(res, prev);
+      } catch {
+        setSelected(prev);
+        setMessage(proofErrorMessage("failed"));
+      }
     });
   }
 
@@ -217,8 +253,13 @@ export function ClientGallery({
     }
     setSelected(next);
     startTransition(async () => {
-      const res = await setClientSelections(initial.token, [...next]);
-      applyResult(res, prev);
+      try {
+        const res = await setClientSelections(initial.token, [...next]);
+        applyResult(res, prev);
+      } catch {
+        setSelected(prev);
+        setMessage(proofErrorMessage("failed"));
+      }
     });
   }
 
@@ -228,8 +269,13 @@ export function ClientGallery({
     const prev = new Set(selected);
     setSelected(new Set());
     startTransition(async () => {
-      const res = await setClientSelections(initial.token, []);
-      applyResult(res, prev);
+      try {
+        const res = await setClientSelections(initial.token, []);
+        applyResult(res, prev);
+      } catch {
+        setSelected(prev);
+        setMessage(proofErrorMessage("failed"));
+      }
     });
   }
 
@@ -272,7 +318,7 @@ export function ClientGallery({
   }
 
   async function onMarkComplete() {
-    if (!count || proofLocked) return;
+    if (!count || proofLocked || completeBusy || completedAt) return;
     setCompleteBusy(true);
     setMessage(null);
     try {
@@ -280,22 +326,12 @@ export function ClientGallery({
         token: initial.token,
         via: "client",
       });
-      if (res.error === "empty") {
-        setMessage("Select at least one photo before finishing.");
-        return;
-      }
-      if (res.error === "locked") {
-        setMessage("Selections are locked.");
-        return;
-      }
-      if (res.error === "schema_missing") {
-        setMessage(
-          "Almost there — ask your photographer to enable proofing complete."
-        );
-        return;
-      }
       if (res.error) {
-        setMessage("Could not submit. Try again.");
+        setMessage(
+          res.error === "empty"
+            ? "Select at least one photo (wait until saving finishes), then try again."
+            : proofErrorMessage(res.error)
+        );
         return;
       }
       setCompletedAt(new Date().toISOString());
@@ -304,6 +340,8 @@ export function ClientGallery({
           ? "Already submitted — your photographer has your picks."
           : `Done — ${res.selected_count ?? count} photos sent to your photographer.`
       );
+    } catch {
+      setMessage("Could not submit. Try again.");
     } finally {
       setCompleteBusy(false);
     }
@@ -462,8 +500,17 @@ export function ClientGallery({
                     ? "bg-emerald-600 text-white hover:bg-emerald-500"
                     : "bg-white text-stone-900 hover:bg-stone-200"
                 )}
+                // Do NOT disable while heart saves are pending — that locked
+                // “I’m done” at 3/3 with “saving…” forever when toggles lagged.
                 disabled={
-                  completeBusy || pending || count === 0 || Boolean(completedAt)
+                  completeBusy || count === 0 || Boolean(completedAt)
+                }
+                title={
+                  count === 0
+                    ? "Select at least one photo first"
+                    : pending
+                      ? "You can finish while picks are still saving"
+                      : undefined
                 }
                 onClick={() => void onMarkComplete()}
               >
