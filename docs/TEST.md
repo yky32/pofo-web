@@ -2,7 +2,8 @@
 
 Use this for a wedding-scale dry run before production delivery.
 
-For the first **3–5 photographers**, also follow [DESIGN_PARTNER.md](./DESIGN_PARTNER.md).
+For the first **3–5 photographers**, also follow [DESIGN_PARTNER.md](./DESIGN_PARTNER.md).  
+Founder map: [FOUNDERS.md](./FOUNDERS.md).
 
 ## Prerequisites
 
@@ -12,9 +13,10 @@ For the first **3–5 photographers**, also follow [DESIGN_PARTNER.md](./DESIGN_
    - `features-project-memory.sql`
    - `features-project-tags.sql`
    - `features-proofing-complete.sql`
-2. Env: Supabase URL + anon + **service role** (client originals + emails)
+   - `features-stripe.sql` (if billing)
+2. Env: Supabase URL + anon + **service role** (client galleries + emails)
 3. Optional: `RESEND_API_KEY` for photographer notifications
-4. Optional: `CRON_SECRET` + Vercel cron → `GET /api/cron/process-previews`
+4. Hosts: test on **app.pofo.work** (not only localhost)
 
 ## P0-1 — RAW delivery loop
 
@@ -37,28 +39,30 @@ For the first **3–5 photographers**, also follow [DESIGN_PARTNER.md](./DESIGN_
 | 3 | beforeunload | Browser warns if navigating mid-upload |
 | 4 | Storage limit | Upgrade modal; partial register safe |
 
-## P0-3 — Preview worker
+## P0-3 — Previews (go-live path)
 
 | # | Case | Expect |
 |---|------|--------|
-| 1 | JPEG without client derivatives | **Build previews** or cron → `preview_key` / `thumbnail_key` set, status ready |
+| 1 | JPEG upload | Client canvas builds thumb/preview keys (or display falls back to signed JPEG) |
 | 2 | Pure RAW | Skipped / remains pending; gallery placeholder |
-| 3 | Cron | `GET /api/cron/process-previews` with Bearer `CRON_SECRET` returns counts |
+| 3 | Server Sharp / cron | **Not required** for go-live (worker disabled) |
 
-## P0-4 — Proofing completion
+## P0-4 — Proofing (local-first)
 
 | # | Case | Expect |
 |---|------|--------|
-| 1 | Client **I’m done selecting** | Banner on project hub; Proofing tab “Client finished” |
-| 2 | Hit selection limit | Auto-complete (`via=limit`) |
-| 3 | Project **final** | Client cannot change hearts; RPC `locked` |
-| 4 | Mobile client | Toolbar wraps; submit works |
+| 1 | Heart taps | Instant; no per-tap “saving…”; UI shows “not sent yet” until finish |
+| 2 | Limit | Cannot exceed `selection_limit` in UI |
+| 3 | **I’m done selecting** | Syncs all picks once; photographer sees Client finished |
+| 4 | After submit | Client cannot change hearts; clear locked message |
+| 5 | Project **final** | Client cannot change selections; RPC `locked` |
+| 6 | Mobile client | Toolbar wraps; submit works |
 
 ## P0-5 — Photographer email
 
 | # | Case | Expect |
 |---|------|--------|
-| 1 | Resend configured | Email on submit/complete with project link |
+| 1 | Resend configured | Email on proof complete with project link |
 | 2 | Resend missing | Submit still succeeds; no crash |
 | 3 | Share create | Still works if email path fails |
 
@@ -68,13 +72,14 @@ For the first **3–5 photographers**, also follow [DESIGN_PARTNER.md](./DESIGN_
 |---|------|--------|
 | 1 | Project tags | Create with Wedding; filter library `?tag=` |
 | 2 | Free plan | 3 active projects still enforced |
-| 3 | Personal workspace | No team-required errors |
+| 3 | Stripe test | Checkout 4242 → plan updates (if testing billing) |
+| 4 | Portfolio | Add all / add picks → `/s/{slug}` public |
 
 ## Acceptance (definition of done)
 
-- [ ] 300–500 mixed JPEG/RAW upload completes
-- [ ] Client mobile proofing + “I’m done”
-- [ ] Photographer notified (or graceful no-email)
-- [ ] RAW/JPEG download permission + expiry correct
-- [ ] Pending previews don’t crash gallery
-- [ ] Free-first personal accounts still work
+- [ ] 300–500 mixed JPEG/RAW upload completes  
+- [ ] Client mobile proofing + **I’m done selecting**  
+- [ ] Photographer notified (or graceful no-email)  
+- [ ] RAW/JPEG download permission + expiry correct  
+- [ ] Pending previews don’t crash gallery  
+- [ ] Free-first personal accounts still work  

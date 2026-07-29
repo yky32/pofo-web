@@ -1,10 +1,10 @@
 # Pofo design versions
 
-Exploratory visual systems. **Product / domain truth lives in root [`PRODUCT.md`](../../PRODUCT.md).**
+Exploratory visual systems. **Product / domain truth:** [`PRODUCT.md`](../../PRODUCT.md). **Founder map:** [`FOUNDERS.md`](../FOUNDERS.md).
 
 | Version | Branch / tag | Status | Notes |
 |---------|----------------|--------|--------|
-| **v1 — Studio Paper** | `design/v1` · tag `design-v1` | Frozen baseline | Warm paper + photo-first UI. See [v1/README.md](./v1/README.md). Live: https://pofo-web.vercel.app |
+| **v1 — Studio Paper** | `design/v1` · tag `design-v1` | Frozen baseline | Warm paper + photo-first UI. See [v1/README.md](./v1/README.md). Live: [www.pofo.work](https://www.pofo.work) / [app.pofo.work](https://app.pofo.work) |
 | **v2+** | `design/v2-explore` (or next) | Exploring | Free to vibe; promote to `design/v2` when stable |
 
 ## Quick commands
