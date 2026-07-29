@@ -4,7 +4,7 @@ Use this to onboard **3–5 photographers** without calling Pofo a public produc
 
 **Product readiness (2026-07-29):** MVP2 **features shipped** on `www` / `app`. Stripe **test** billing verified. Client proofing is **local-first** (hearts instant → **I’m done selecting** syncs once). Stay on test Stripe keys for partners; live release later.
 
-Founder overview: [FOUNDERS.md](./FOUNDERS.md) · product truth: [PRODUCT.md](../PRODUCT.md).
+Product / founder truth: [PRODUCT.md](../PRODUCT.md) (start at §0).
 
 ## Your setup (once)
 

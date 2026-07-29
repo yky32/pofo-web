@@ -1,6 +1,6 @@
 # Pofo design versions
 
-Exploratory visual systems. **Product / domain truth:** [`PRODUCT.md`](../../PRODUCT.md). **Founder map:** [`FOUNDERS.md`](../FOUNDERS.md).
+Exploratory visual systems. **Product / founders / domain truth:** [`PRODUCT.md`](../../PRODUCT.md).
 
 | Version | Branch / tag | Status | Notes |
 |---------|----------------|--------|--------|
