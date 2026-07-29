@@ -245,35 +245,50 @@ export default async function GalleryDetailPage({
         ) : null}
 
         {hasPhotos ? (
-          <p className="text-sm text-stone-500">
-            <span className="font-medium text-stone-800">{photoCount}</span>{" "}
-            photos
-            <span className="mx-2 text-stone-300">·</span>
-            <span className="font-medium text-stone-800">{selectedCount}</span>
-            <span className="text-stone-400">/{gallery.selection_limit}</span>{" "}
-            proofed
-            {gallery.proofing_completed_at ? (
-              <>
-                <span className="mx-2 text-stone-300">·</span>
-                <span className="font-medium text-emerald-700">
-                  Client finished
-                  {gallery.proofing_completed_via === "limit"
-                    ? " (at limit)"
-                    : ""}
-                </span>
-              </>
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <p className="min-w-0 text-sm text-stone-500">
+              <span className="font-medium text-stone-800">{photoCount}</span>{" "}
+              photos
+              <span className="mx-2 text-stone-300">·</span>
+              <span className="font-medium text-stone-800">{selectedCount}</span>
+              <span className="text-stone-400">/{gallery.selection_limit}</span>{" "}
+              proofed
+              {gallery.proofing_completed_at ? (
+                <>
+                  <span className="mx-2 text-stone-300">·</span>
+                  <span className="font-medium text-emerald-700">
+                    Client finished
+                    {gallery.proofing_completed_via === "limit"
+                      ? " (at limit)"
+                      : ""}
+                  </span>
+                </>
+              ) : null}
+              {activeLink || isDemo ? (
+                <>
+                  <span className="mx-2 text-stone-300">·</span>
+                  <span className="text-emerald-700">Link live</span>
+                </>
+              ) : null}
+            </p>
+            {!isDemo && shots.length > 0 ? (
+              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                <PublishToPortfolioButton
+                  projectId={gallery.id}
+                  shotIds={shots.map((s) => s.id)}
+                  label={
+                    shots.length
+                      ? `Add all to portfolio (${shots.length})`
+                      : "Portfolio"
+                  }
+                />
+              </div>
             ) : null}
-            {activeLink || isDemo ? (
-              <>
-                <span className="mx-2 text-stone-300">·</span>
-                <span className="text-emerald-700">Link live</span>
-              </>
-            ) : null}
-          </p>
+          </div>
         ) : null}
 
         <Tabs defaultValue="photos">
-          <TabsList className="rounded-full bg-white/60 p-1 ring-1 ring-white/80 backdrop-blur-sm">
+          <TabsList className="w-fit rounded-full bg-white/60 p-1 ring-1 ring-white/80 backdrop-blur-sm">
             <TabsTrigger value="photos" className="rounded-full">
               Contact sheet
             </TabsTrigger>
@@ -287,19 +302,6 @@ export default async function GalleryDetailPage({
           </TabsList>
 
           <TabsContent value="photos" className="mt-5">
-            {sheetItems.length > 0 && !isDemo ? (
-              <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
-                <PublishToPortfolioButton
-                  projectId={gallery.id}
-                  shotIds={shots.map((s) => s.id)}
-                  label={
-                    shots.length
-                      ? `Add all to portfolio (${shots.length})`
-                      : "Portfolio"
-                  }
-                />
-              </div>
-            ) : null}
             {sheetItems.length > 0 ? (
               isDemo ? (
                 <MosaicGrid items={sheetItems} density="studio" />
@@ -364,14 +366,22 @@ export default async function GalleryDetailPage({
                     </p>
                   </div>
                 ) : null}
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-2 rounded-[8px] border border-stone-200/70 bg-white/50 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <p className="text-sm text-stone-500">
-                    {selectedShots.length} of {gallery.selection_limit} proofed
+                    <span className="font-medium text-stone-800">
+                      {selectedShots.length}
+                    </span>{" "}
+                    of {gallery.selection_limit} client picks
                   </p>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <PublishToPortfolioButton
                       projectId={gallery.id}
                       shotIds={selectedShots.map((s) => s.id)}
+                      label={
+                        selectedShots.length
+                          ? `Add picks to portfolio (${selectedShots.length})`
+                          : "Portfolio"
+                      }
                     />
                     <ExportSelectionButton
                       projectId={gallery.id}
