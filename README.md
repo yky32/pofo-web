@@ -8,8 +8,7 @@ Built for wedding and pre-wedding photographers who need a fast, professional wa
 |--|--|
 | **Marketing** | [www.pofo.work](https://www.pofo.work) |
 | **App** | [app.pofo.work](https://app.pofo.work) |
-| **Founders** | **[docs/FOUNDERS.md](./docs/FOUNDERS.md)** — share this with co-founders |
-| **Product truth** | **[PRODUCT.md](./PRODUCT.md)** |
+| **Product / founders** | **[PRODUCT.md](./PRODUCT.md)** — single source of truth (start at §0) |
 
 ## Core features (live)
 
@@ -80,14 +79,13 @@ Push to `main` → GitHub Actions + Vercel. See [docs/CI.md](docs/CI.md).
 | Client thumbs | ✅ browser canvas on upload (server Sharp off for go-live) |
 | Validation | ⬜ wedding-scale dry-run + design partners |
 
-Detail: [PRODUCT.md](./PRODUCT.md) §6 · founder map: [docs/FOUNDERS.md](./docs/FOUNDERS.md).
+Detail: **[PRODUCT.md](./PRODUCT.md)** (§0 founders · §6 MVP2 status).
 
-## Knowledge base (docs)
+## Docs
 
 | Doc | Use |
 |-----|-----|
-| **[docs/FOUNDERS.md](./docs/FOUNDERS.md)** | **Founder / partner shared knowledge base** |
-| **[PRODUCT.md](./PRODUCT.md)** | Canonical product + domain + MVP status |
+| **[PRODUCT.md](./PRODUCT.md)** | Founders + product + MVP status (canonical) |
 | [supabase/SETUP.md](./supabase/SETUP.md) | Database setup |
 | [docs/STRIPE.md](./docs/STRIPE.md) | Stripe Billing |
 | [docs/DESIGN_PARTNER.md](./docs/DESIGN_PARTNER.md) | Onboard design partners |

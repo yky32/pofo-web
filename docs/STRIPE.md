@@ -9,7 +9,7 @@
 | **Test** | ✅ Catalog, webhook, Checkout E2E verified (e.g. Pro paid → invoice → plan sync) |
 | **Live** | ⏸ Deferred — recreate live prices/keys/webhook when ready for real charges |
 
-Founder overview: [FOUNDERS.md](./FOUNDERS.md) · product pricing: [PRODUCT.md §15c](../PRODUCT.md#15c-pricing-wall--free-first-upgrade-v1).
+Product / pricing: [PRODUCT.md](../PRODUCT.md) §0 + [§15c](../PRODUCT.md#15c-pricing-wall--free-first-upgrade-v1).
 
 Architecture follows Stripe best practices (Checkout Sessions + Billing + Customer Portal + webhooks + optional Stripe Tax).
 

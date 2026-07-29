@@ -3,7 +3,7 @@
 Use this for a wedding-scale dry run before production delivery.
 
 For the first **3–5 photographers**, also follow [DESIGN_PARTNER.md](./DESIGN_PARTNER.md).  
-Founder map: [FOUNDERS.md](./FOUNDERS.md).
+Product / founders: [PRODUCT.md](../PRODUCT.md).
 
 ## Prerequisites
 

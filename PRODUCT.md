@@ -1,21 +1,21 @@
 # Pofo — Product Document
 
+**Single source of truth** for founders, product, and engineering: business snapshot, domain language, MVP status, and how we ship. Share this file with co-founders. Day-to-day setup: `README.md` / `supabase/SETUP.md`.
+
 | | |
 |--|--|
 | **Product** | Pofo (`pofo-web`) |
 | **Repo** | https://github.com/yky32/pofo-web |
 | **Status** | MVP1 + MVP2 **features shipped** · Stripe **test** billing verified · live charges + wedding dry-run open |
-| **Sources** | DESIGN archive, MVP2 checklist, live app, founder KB |
-| **Last updated** | 2026-07-29 (founder KB; local-first proofing; client thumbs / no Sharp go-live) |
+| **Last updated** | 2026-07-29 (centralized founder KB into this file) |
 | **Production** | Marketing [www.pofo.work](https://www.pofo.work) · App [app.pofo.work](https://app.pofo.work) |
-| **Founder map** | [`docs/FOUNDERS.md`](./docs/FOUNDERS.md) — share with co-founders |
-
-This is the **single product source of truth**: vision, domain language, MVP1/MVP2 shipped status, and engineering guardrails. Founder overview: `docs/FOUNDERS.md`. Day-to-day setup: `README.md` / `supabase/SETUP.md`.
+| **Share with founders** | This file (`PRODUCT.md`) |
 
 ---
 
 ## Table of contents
 
+0. [Founder & business snapshot](#0-founder--business-snapshot) ← **start here for co-founders**
 1. [Vision & positioning](#1-vision--positioning)
 2. [Core philosophy](#2-core-philosophy)
 3. [Domain language](#3-domain-language)
@@ -36,6 +36,128 @@ This is the **single product source of truth**: vision, domain language, MVP1/MV
 18. [Glossary](#18-glossary)
 19. [Open decisions (resolved)](#19-open-decisions-resolved)
 20. [Domain fields (MVP summary)](#20-domain-fields-mvp-summary)
+
+---
+
+## 0. Founder & business snapshot
+
+**Who this section is for:** founders and anyone joining the team who needs a shared picture of business + product without reading the whole codebase.
+
+### One-liner
+
+**Pofo is the simplest, most beautiful, most affordable client delivery tool for photographers** — private gallery, client proofing, export, optional portfolio — without Google Drive chaos or bloated Pixieset-class platforms.
+
+**Job to be done:** *Job done offline → deliver online → client picks → you export & close the job.*
+
+### Business
+
+| | |
+|--|--|
+| **Primary ICP** | Wedding / pre-wedding photographers (solo + small studio) |
+| **Pain** | Drive folders, WhatsApp screenshots, expensive / heavy delivery SaaS |
+| **Offer** | Free → Solo ($12/mo) → Pro ($29/mo); storage- and active-project limits |
+| **Monetization** | Stripe subscriptions (Checkout + Portal + webhooks) |
+| **Billing status** | **Test mode verified** end-to-end; **live charges deferred** until ready |
+| **GTM now** | Design partners (3–5 photographers), not public “launch day” hype |
+| **Not building (yet)** | Print store, full CRM, AI culling, multi-admin team invites |
+
+**Pricing narrative:** *You pay for space to deliver jobs — not an all-in-one studio OS.* Full plan table: [§15c](#15c-pricing-wall--free-first-upgrade-v1) · ops: [`docs/STRIPE.md`](./docs/STRIPE.md)
+
+| Plan | Price | Storage | Active projects |
+|------|-------|---------|-----------------|
+| Free | $0 | 50 GB | 3 |
+| Solo | $12/mo · $10/mo annual | 500 GB | 20 |
+| Pro | $29/mo · $24/mo annual | 2 TB | 100 |
+
+### Product loop (what ships)
+
+```
+Photographer:  Create project → Upload → Share link
+Client:        Open /g/{token} → pick hearts (local) → “I’m done selecting”
+Photographer:  See proofing → export ZIP / list → Final → optional portfolio
+```
+
+### Host split (production)
+
+| Host | Role |
+|------|------|
+| **www.pofo.work** | Marketing landing |
+| **app.pofo.work** | Product: login, dashboard, galleries, client `/g/…` |
+| **studio.pofo.work** | Product alias (same app) |
+| **/s/{slug}** | Public studio portfolio (on app host) |
+| Stripe webhook | `https://app.pofo.work/api/stripe/webhook` |
+
+| Path | Who | What |
+|------|-----|------|
+| `/g/{token}` | Client | Private **g**allery (secret token) |
+| `/s/{slug}` | Public | **S**tudio brand / portfolio |
+
+### Proofing (current rule)
+
+| Step | Behavior |
+|------|----------|
+| Hearts / bulk / clear | **Local only** (instant; no per-heart server call) |
+| **I’m done selecting** | Syncs full set once, then marks proof complete |
+| After submit | Picks locked for client; photographer sees “Client finished” |
+| Project **final** | Selections locked at RPC + UI |
+
+Detail: [§9](#9-proofing-product-rules).
+
+### Previews / thumbs (go-live)
+
+| Layer | Status |
+|-------|--------|
+| **Client canvas thumbs** on JPEG upload | **Live** (primary) |
+| Server **Sharp** worker | **Disabled** (native binary broke Vercel uploads) |
+| Cron `/api/cron/process-previews` | No-op stub |
+| Gallery display | Signed URLs: thumb → preview → JPEG; **never** RAW as `<img>` |
+
+### Shipped vs open
+
+**Shipped on production:** auth, projects, batch upload (JPEG + RAW pair), private share, local-first proofing, contact sheet / export, portfolio `/s/{slug}`, email (Resend optional), Free/Solo/Pro + Stripe **test**, www/app hosts.
+
+| Open | Why it matters |
+|------|----------------|
+| **Wedding-scale dry-run** (300–500+ mixed, mobile client) | Product validation |
+| **Live Stripe** keys / prices / webhook | Real revenue |
+| Design-partner friction log | Fix top 3 only |
+| Team invites / roles UI | Foundation SQL exists; product later |
+| Optional server Sharp worker | Only if client thumbs insufficient |
+
+### Competitive frame
+
+| Alternative | Pofo angle |
+|-------------|------------|
+| Google Drive / Dropbox | Delivery + proofing, not a file dump |
+| Pixieset / ShootProof | Lighter, cheaper, faster setup |
+| WeTransfer | Persistent private gallery + selects, not one-shot zip |
+
+### How we work
+
+| Topic | Practice |
+|-------|----------|
+| **Source of truth** | **This file (`PRODUCT.md`)** — update here first |
+| Ship path | PR → squash merge → Vercel production |
+| SQL | Idempotent files under `supabase/`; order in `SETUP.md` |
+| Design partners | [`docs/DESIGN_PARTNER.md`](./docs/DESIGN_PARTNER.md) |
+| QA dry-run | [`docs/TEST.md`](./docs/TEST.md) |
+| Billing | [`docs/STRIPE.md`](./docs/STRIPE.md) |
+| Design system | Studio Paper v1 — [`docs/design/`](./docs/design/) |
+
+### Talking points for a new founder
+
+1. **Problem is real and narrow** — delivery + selects after the shoot, not “own Lightroom.”  
+2. **Product is real and live** — partners can use `app.pofo.work` today.  
+3. **Monetization is wired** — Free/Solo/Pro + Stripe test path proven; live when we choose.  
+4. **Risk now is validation** — dry-run one real wedding; fix top frictions.  
+5. **Discipline** — no print store / CRM creep until delivery loop is loved.
+
+### Doc changelog
+
+| Date | Note |
+|------|------|
+| 2026-07-29 | Founder KB centralized into PRODUCT.md §0; local-first proofing; client thumbs |
+| 2026-07-28 | Stripe test E2E + ops refresh |
 
 ---
 
@@ -867,8 +989,7 @@ Apply: `supabase/features-plans.sql` + `supabase/features-stripe.sql`
 
 | Document | Role |
 |----------|------|
-| **`docs/FOUNDERS.md`** | **Founder knowledge base** — business, status, share with co-founders |
-| **`PRODUCT.md`** | **Canonical product + MVP1/MVP2** (this file) |
+| **`PRODUCT.md`** | **Canonical everything** — founders, product, MVP status (this file; start at [§0](#0-founder--business-snapshot)) |
 | `README.md` | Setup, stack, quick start |
 | `supabase/SETUP.md` | Supabase env + full SQL apply order |
 | `docs/STRIPE.md` | Billing architecture + test/live |
@@ -878,7 +999,7 @@ Apply: `supabase/features-plans.sql` + `supabase/features-stripe.sql`
 | `docs/CI.md` | GitHub Actions / Vercel secrets |
 | `docs/design/` | Visual system version notes (Studio Paper v1) |
 
-When product decisions change, **update PRODUCT.md first**, then `docs/FOUNDERS.md` summary, then implement.
+When product or business decisions change, **update PRODUCT.md first** (especially §0 for founder-facing summary), then implement.
 
 ---
 
