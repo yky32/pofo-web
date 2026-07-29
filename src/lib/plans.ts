@@ -1,6 +1,7 @@
 /**
  * Pofo pricing v1 — storage-first, Free by default.
- * No Stripe yet; plan stored on profiles.plan.
+ * Plan lives on profiles.plan; Stripe Checkout/webhooks sync paid tiers
+ * when STRIPE_SECRET_KEY is set (test mode verified; live later).
  */
 
 export type PlanId = "free" | "solo" | "pro";

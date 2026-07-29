@@ -30,8 +30,11 @@ Photographer browser
   │
 Postgres (shots rows: storage_key, preview_url, filename, …)
   │
-Async (later)
-  └─► thumbnail / web-preview job (queue worker or Edge Function)
+Client (JPEG, go-live)
+  └─► canvas thumb + preview → PUT derivatives → register keys
+
+Server Sharp worker (optional later)
+  └─► currently **disabled** for go-live (Vercel native binary risk)
 ```
 
 ### Storage choice (switchable)
@@ -71,9 +74,9 @@ Private by design: the `shots` bucket is non-public; client share galleries mint
 
 Do **not** block upload on full-res re-encode.
 
-1. **v1 (current):** Store `storage_key` only; attach 1h signed `display_url` when listing / client gallery. Browser downscales with `sizes`.
-2. **v2:** Client generates small JPEG (e.g. 1600px long edge) with `createImageBitmap` + canvas **in parallel** with original upload (or after).
-3. **v3:** Worker queue: original in storage → Cloudflare Image / Sharp worker → `thumbnail_key`.
+1. **v1:** Store `storage_key` only; attach short-lived signed `display_url` when listing. Browser downscales with `sizes`.
+2. **v2 (go-live current):** Client generates thumb + web preview with canvas after JPEG upload; register `thumbnail_key` / `preview_key`.
+3. **v3 (optional later):** Server Sharp / Image worker for backfill — **not enabled** on production until native deps are reliable.
 
 ### UX (photographer)
 

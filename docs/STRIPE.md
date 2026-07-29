@@ -1,10 +1,17 @@
-# Stripe integration plan — Pofo
+# Stripe integration — Pofo
 
-**Business:** [www.pofo.work](https://www.pofo.work) — SaaS photography client gallery & file delivery  
-**Products requested:** Billing · Invoicing · Tax  
-**Stack:** Next.js 15 App Router · Supabase Auth · `profiles.plan` Free / Solo / Pro  
+**Business:** [www.pofo.work](https://www.pofo.work) marketing · [app.pofo.work](https://app.pofo.work) product  
+**Offer:** Free / Solo / Pro — storage-first SaaS for photographer client delivery  
+**Stack:** Next.js 15 App Router · Supabase Auth · `profiles.plan` · Stripe Checkout + Portal + webhooks  
 
-This plan follows Stripe best practices (Checkout Sessions + Billing APIs + Customer Portal + webhooks + optional Stripe Tax). The Stripe MCP `stripe_implementation_planner` was **not available** in this Grok session; plan is derived from installed **stripe-best-practices** skill + existing Pofo billing stub.
+| Mode | Status |
+|------|--------|
+| **Test** | ✅ Catalog, webhook, Checkout E2E verified (e.g. Pro paid → invoice → plan sync) |
+| **Live** | ⏸ Deferred — recreate live prices/keys/webhook when ready for real charges |
+
+Founder overview: [FOUNDERS.md](./FOUNDERS.md) · product pricing: [PRODUCT.md §15c](../PRODUCT.md#15c-pricing-wall--free-first-upgrade-v1).
+
+Architecture follows Stripe best practices (Checkout Sessions + Billing + Customer Portal + webhooks + optional Stripe Tax).
 
 ---
 

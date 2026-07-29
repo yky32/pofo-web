@@ -1,8 +1,14 @@
-# Supabase setup — Phase 1–4 (Auth + Projects + Share + Proofing)
+# Supabase setup — Auth + Projects + Share + Proofing + Plans
 
 Do this once so Pofo can sign you in, save projects, share client links, and collect favorites.
 
-Product scope: see root [`PRODUCT.md`](../PRODUCT.md).
+| Doc | Role |
+|-----|------|
+| Product | [`PRODUCT.md`](../PRODUCT.md) |
+| Founders | [`docs/FOUNDERS.md`](../docs/FOUNDERS.md) |
+| Billing SQL | `features-plans.sql` + `features-stripe.sql` |
+
+**Production hosts:** app URL should be `https://app.pofo.work` (not only marketing www).
 
 ---
 

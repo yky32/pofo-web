@@ -4,12 +4,13 @@
 |--|--|
 | **Product** | Pofo (`pofo-web`) |
 | **Repo** | https://github.com/yky32/pofo-web |
-| **Status** | MVP1 shipped · **MVP2 features shipped** · **test billing verified** · live Stripe + wedding dry-run later |
-| **Sources** | DESIGN archive (merged), MVP2 checklist PDF, README, setup docs |
-| **Last updated** | 2026-07-28 (ops refresh: Stripe test E2E, webhook, SQL applied) |
+| **Status** | MVP1 + MVP2 **features shipped** · Stripe **test** billing verified · live charges + wedding dry-run open |
+| **Sources** | DESIGN archive, MVP2 checklist, live app, founder KB |
+| **Last updated** | 2026-07-29 (founder KB; local-first proofing; client thumbs / no Sharp go-live) |
 | **Production** | Marketing [www.pofo.work](https://www.pofo.work) · App [app.pofo.work](https://app.pofo.work) |
+| **Founder map** | [`docs/FOUNDERS.md`](./docs/FOUNDERS.md) — share with co-founders |
 
-This is the **single product source of truth**: vision, domain language, MVP1/MVP2 shipped status, and engineering guardrails. Day-to-day setup stays in `README.md` / `supabase/SETUP.md`.
+This is the **single product source of truth**: vision, domain language, MVP1/MVP2 shipped status, and engineering guardrails. Founder overview: `docs/FOUNDERS.md`. Day-to-day setup: `README.md` / `supabase/SETUP.md`.
 
 ---
 
@@ -189,8 +190,8 @@ Shared Project access without sharing login passwords.
 | Contact sheet | Done | Mosaic, bulk delete, studio notes/flags |
 | Share links | Done | Create / revoke / password / expiry / one-time secret reveal |
 | Email client link | Done | Resend optional; else `mailto:` |
-| Client gallery | Done | Hearts, limit, watermark “PREVIEW”, bulk select |
-| Photographer proofing tab | Done | Selected shots list |
+| Client gallery | Done | Hearts, limit, watermark “PREVIEW”, bulk select; **local-first** picks |
+| Photographer proofing tab | Done | Selected shots list after client submits |
 | Download | Done | Full gallery ZIP **or** client finished proof ZIP |
 | Status control | Done | Free status + color badges on cards |
 | Delivery stepper | Done | Upload → Share → Proofing → Final |
@@ -206,7 +207,7 @@ Shared Project access without sharing login passwords.
 | True RAW pipeline | Accept/store/pair RAW; never render RAW as `<img>` — **MVP2** |
 | Filename list export | Removed from UI (was confusing “List”); may return as secondary export under Download menu |
 | SQL must be applied manually | See [Appendix C](#appendix-c--sql-apply-order-runtime) / `supabase/SETUP.md` |
-| Background Sharp worker | Not required for MVP1 |
+| Server Sharp worker | **Off for go-live** — client canvas thumbs/previews on upload |
 
 ### Routes (as shipped)
 
@@ -347,8 +348,8 @@ Product *supports* each step; checkboxes track a completed dry-run:
 - [x] Selection count badge
 - [x] Export selected ZIP
 - [x] Export selected filename list (txt) — under Download menu
-- [x] “Client finished selecting” signal (manual submit and/or auto at limit)
-- [x] Lock selections when status = `final` (RPC + client UI)
+- [x] “Client finished selecting” signal (**I’m done selecting** — local picks, one server sync)
+- [x] Lock selections when status = `final` (RPC + client UI); lock after client submit
 
 #### Upload reliability
 
@@ -392,7 +393,8 @@ Product *supports* each step; checkboxes track a completed dry-run:
 ### Nice if time
 
 - [ ] Client-side embedded JPEG extract from RAW (best-effort)
-- [x] Background worker for pending previews (Sharp cron daily on Hobby + manual **Build previews**)
+- [x] Client canvas thumbs/previews on upload (go-live path)
+- [ ] Optional server Sharp worker (disabled — Vercel native binary risk; not required if client thumbs OK)
 - [ ] Gallery virtualization for 1000+ shots
 - [x] Storage quota warning (plan soft banner ~80% + hard block on create/upload)
 - [ ] WhatsApp notify (later; email first)
@@ -514,65 +516,69 @@ Requires: active token + password unlock if needed + `allow_original_download` +
 - At limit: block further selects; deselect frees slots  
 - Photographer can change limit until status = `final` (policy: lock after final)
 
-### 9.4 Interactions
+### 9.4 Interactions (local-first — current)
 
-- Heart / tap to toggle one shot  
-- Bulk select mode (shipped MVP1)  
-- Optimistic UI + rollback on failure  
-- Debounce rapid taps where needed  
+| Action | Where | Server |
+|--------|--------|--------|
+| Heart / bulk / clear | Client browser | **None** until finish |
+| Selection limit | Client UI blocks over-limit | Enforced again on finish RPC |
+| **I’m done selecting** | Client | `set_client_selections` (replace set) → `submitClientProofing` |
+| After submit | Client UI | Picks locked; photographer notified |
+
+**Why local-first:** Per-heart RPCs raced (“saving…” stuck Done button) and over-complicated password sessions. Token + one finish sync is enough for MVP.
 
 ### 9.5 Photographer visibility
 
 Dashboard must show:
 
-- Total selected count  
+- Total selected count (after client submit)  
 - List of selected shots  
-- Selected timestamps  
+- “Client finished” banner when `proofing_completed_at` set  
 - Export actions  
 
 ### 9.6 Export (photographer)
 
 1. **ZIP of selected previews/JPEG** — fast retouch handoff ✅  
-2. **Filename list** `.txt` / `.csv` — Lightroom filter (restore under Download menu)  
+2. **Filename list** under Download menu ✅  
 3. Later: ZIP including RAW for selected paired shots  
 
-### 9.7 Locking by status
+### 9.7 Locking
 
-| Project status | Client can change selections? |
-|----------------|-------------------------------|
-| `shared` | Yes |
-| `proofing` | Yes |
-| `final` | **No** (locked) |
-| `archived` | No |
+| State | Client can change selections? |
+|-------|-------------------------------|
+| Before “I’m done” | Yes (local only until submit) |
+| After “I’m done” | **No** (submitted; contact photographer) |
+| Project `final` / `archived` | **No** (RPC `locked`) |
+| Project `shared` / `proofing` before submit | Yes |
 
-Photographer unlock: move status back (`final → proofing` allowed).
+Photographer unlock after final: move status `final → proofing` if product allows re-open.
 
 ### 9.8 Proof complete signal
 
-Support **either**:
+- **Primary:** client button **I’m done selecting** (always visible when not locked)  
+- Syncs full pick set once, then sets `proofing_completed_at` / count / via  
+- `via=limit` when submitted at cap; else `via=client`  
+- Notify photographer on completion (Resend if configured)
 
-- **Auto:** when selected count hits limit → set `proof_completed_at`  
-- **Manual:** client button “I’m done selecting”  
-
-**Recommendation:** show button always; auto-mark when limit reached; notify photographer on first completion; later changes as “updated”.
-
-### Optional data fields
+### Fields (shipped)
 
 ```text
-projects.proof_completed_at timestamptz null
-projects.proof_locked boolean default false
-share_links.last_notified_selection_at timestamptz null
+projects.proofing_completed_at
+projects.proofing_completed_count
+projects.proofing_completed_via   -- client | limit
 ```
 
 ### Acceptance tests (proofing)
 
-- [ ] Client cannot exceed selection limit  
-- [ ] Deselect frees capacity  
-- [ ] Photographer sees selections after refresh  
+- [ ] Client cannot exceed selection limit in UI  
+- [ ] Deselect frees capacity before submit  
+- [ ] Hearts feel instant (no “saving…” per tap)  
+- [ ] I’m done syncs picks; photographer sees them after refresh  
 - [ ] Export ZIP matches selected IDs  
-- [ ] Final status blocks client toggle  
+- [ ] After submit, client cannot change picks  
+- [ ] Final status blocks client mutations  
 - [ ] Share email arrives with working link  
-- [ ] Selection-complete email fires once (not every tap)  
+- [ ] Completion email fires on submit (not every heart)  
 - [ ] Expired link cannot select or download  
 
 ---
@@ -662,7 +668,7 @@ share_links.last_notified_selection_at timestamptz null
 | Mutations | Server Actions |
 | Auth / DB | Supabase (Postgres + RLS + Auth) |
 | Storage | Supabase Storage default; **Cloudflare R2** optional via env |
-| Derivatives | Client canvas today; Sharp worker later |
+| Derivatives | **Client canvas on upload** (go-live); server Sharp optional later |
 | UI | Tailwind + shadcn |
 | Deploy | Vercel + GitHub Actions |
 
@@ -861,14 +867,18 @@ Apply: `supabase/features-plans.sql` + `supabase/features-stripe.sql`
 
 | Document | Role |
 |----------|------|
+| **`docs/FOUNDERS.md`** | **Founder knowledge base** — business, status, share with co-founders |
 | **`PRODUCT.md`** | **Canonical product + MVP1/MVP2** (this file) |
 | `README.md` | Setup, stack, quick start |
 | `supabase/SETUP.md` | Supabase env + full SQL apply order |
+| `docs/STRIPE.md` | Billing architecture + test/live |
+| `docs/DESIGN_PARTNER.md` | Design-partner onboarding |
+| `docs/TEST.md` | Wedding-scale QA checklist |
 | `docs/BATCH_UPLOAD.md` | Large-batch upload / R2 switch engineering |
 | `docs/CI.md` | GitHub Actions / Vercel secrets |
 | `docs/design/` | Visual system version notes (Studio Paper v1) |
 
-When product decisions change, **update PRODUCT.md first**, then implement.
+When product decisions change, **update PRODUCT.md first**, then `docs/FOUNDERS.md` summary, then implement.
 
 ---
 
@@ -913,7 +923,8 @@ When product decisions change, **update PRODUCT.md first**, then implement.
 
 ### projects
 `id`, `owner_id`, `title`, `client_name`, `description`, `status`, `selection_limit`, timestamps  
-*(optional later: `proof_completed_at`, `proof_locked`, `cover_shot_id`, `team_id`)*
+`proofing_completed_at`, `proofing_completed_count`, `proofing_completed_via`  
+*(optional: `event_date`, `location`, `tags`, `owner_type` / team)*
 
 ### containers
 `id`, `project_id`, `name`, `sort_order`, `is_client_visible_default`, timestamps  
