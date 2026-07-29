@@ -35,6 +35,8 @@ https://pofo.work
 https://pofo.work/**
 https://pofo-web.vercel.app
 https://pofo-web.vercel.app/**
+http://localhost:3310
+http://localhost:3310/**
 http://localhost:3000
 http://localhost:3000/**
 http://localhost:3002
@@ -114,7 +116,7 @@ if echo "$RESPONSE" | jq -e . >/dev/null 2>&1; then
 else
   echo "PATCH failed — set manually in Dashboard → Authentication → URL configuration:"
   echo "  Site URL: $SITE_URL"
-  echo "  Redirects: production + localhost:3000/3002"
+  echo "  Redirects: production + localhost:3310 (+ legacy 3000/3002)"
   echo "$RESPONSE"
   exit 1
 fi

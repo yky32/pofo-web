@@ -32,13 +32,13 @@ In Supabase: **Project Settings → API**
 Also set:
 
 ```bash
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3310
 ```
 
 Example `.env.local`:
 
 ```bash
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3310
 NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...   # server only; signs client gallery images
@@ -64,6 +64,7 @@ bun dev
 6. Paste `supabase/features-p1-p2.sql` → **Run** (studio notes/flags, share analytics, thumbnails)
 7. Paste `supabase/features-p3.sql` → **Run** (portfolio + original download window)
 8. Paste `supabase/features-teams.sql` → **Run** (studio workspaces / teams)
+8a. Paste `supabase/features-team-shots-access.sql` → **Run** (team members can manage all project shots)
 8b. Paste `supabase/features-plans.sql` → **Run** (Free/Solo/Pro plan columns)
 8c. Paste `supabase/features-raw-pipeline.sql` → **Run** (RAW/preview keys + final locks selections)
 8d. Paste `supabase/features-project-memory.sql` → **Run** (event date + location for Memories)
@@ -101,14 +102,14 @@ Re-running the scripts is safe (idempotent).
 
 **Authentication → URL configuration**
 
-- Site URL: `http://localhost:3000`
-- Redirect URLs: `http://localhost:3000/**`
+- Site URL: `http://localhost:3310`
+- Redirect URLs: `http://localhost:3310/**`
 
 ---
 
 ## 5. Smoke test
 
-1. Open http://localhost:3000/signup  
+1. Open http://localhost:3310/signup  
 2. Create an account  
 3. You should land on `/dashboard` (empty projects)  
 4. **New project** → fill title → create  
@@ -191,7 +192,7 @@ Pofo uses the same Supabase OAuth pattern as Triftly (provider → redirect → 
 3. **Authentication → URL configuration → Redirect URLs** add:
 
 ```
-http://localhost:3000/auth/callback
+http://localhost:3310/auth/callback
 https://app.pofo.work/auth/callback
 https://app.pofo.work/**
 https://studio.pofo.work/auth/callback
@@ -199,7 +200,7 @@ https://studio.pofo.work/**
 https://pofo-web.vercel.app/auth/callback
 ```
 
-4. Site URL: `http://localhost:3000` (dev) or `https://app.pofo.work` (prod)  
+4. Site URL: `http://localhost:3310` (dev) or `https://app.pofo.work` (prod)  
 
 ### Google Cloud Console
 
@@ -221,7 +222,7 @@ Improves `handle_new_user` for OAuth `full_name` / `picture` → profile + slug.
 ### Env
 
 ```bash
-NEXT_PUBLIC_APP_URL=http://localhost:3000   # must match redirect host
+NEXT_PUBLIC_APP_URL=http://localhost:3310   # must match redirect host
 ```
 
 Production: set `NEXT_PUBLIC_APP_URL=https://app.pofo.work` on Vercel.

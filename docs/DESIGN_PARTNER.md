@@ -9,7 +9,7 @@ Product / founder truth: [PRODUCT.md](../PRODUCT.md) (start at §0).
 ## Your setup (once)
 
 1. **App URL**
-   - Local: `NEXT_PUBLIC_APP_URL=http://localhost:3000`
+   - Local: `NEXT_PUBLIC_APP_URL=http://localhost:3310`
    - Prod product: `https://app.pofo.work` (also `studio.pofo.work`)
    - Prod marketing: `https://www.pofo.work`
 

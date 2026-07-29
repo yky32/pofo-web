@@ -26,10 +26,10 @@ echo
 # App URL
 APP="${NEXT_PUBLIC_APP_URL:-}"
 if [ -z "$APP" ]; then
-  note "NEXT_PUBLIC_APP_URL unset (defaults to http://localhost:3000 in code)"
-elif echo "$APP" | grep -q ':3002'; then
-  bad "NEXT_PUBLIC_APP_URL is $APP — use port 3000 to match next dev"
-elif echo "$APP" | grep -qE 'localhost:3000|https://'; then
+  note "NEXT_PUBLIC_APP_URL unset (defaults to http://localhost:3310 in code)"
+elif echo "$APP" | grep -qE 'localhost:3000|localhost:3002'; then
+  bad "NEXT_PUBLIC_APP_URL is $APP — use port 3310 to match next dev"
+elif echo "$APP" | grep -qE 'localhost:3310|https://'; then
   pass "NEXT_PUBLIC_APP_URL=$APP"
 else
   note "NEXT_PUBLIC_APP_URL=$APP (check it matches where clients open links)"

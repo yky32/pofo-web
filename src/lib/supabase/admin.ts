@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/supabase";
 
 /**
  * Service-role client for short-lived signed URLs after share-token checks.
@@ -13,7 +14,7 @@ export function createAdminClient() {
     return null;
   }
 
-  return createClient(url, key, {
+  return createClient<Database>(url, key, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

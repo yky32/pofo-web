@@ -140,4 +140,4 @@ STRIPE_PRICE_PRO_ANNUAL=price_…
 4. [Tax](https://dashboard.stripe.com/tax) register jurisdictions when ready.  
 5. Set env on Vercel Production + local `.env.local`.  
 6. Apply `supabase/features-stripe.sql`.  
-7. Local: `stripe listen --forward-to localhost:3000/api/stripe/webhook`.  
+7. Local: `stripe listen --forward-to localhost:3310/api/stripe/webhook`.  

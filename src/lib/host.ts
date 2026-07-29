@@ -172,7 +172,7 @@ export function studioPublicBaseUrl(slug: string, appUrl?: string) {
   const appBase = (
     appUrl ??
     process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000"
+    "http://localhost:3310"
   ).replace(/\/$/, "");
 
   if (!clean) return appBase;
@@ -204,7 +204,7 @@ export function hasStudioSubdomainRouting(appUrl?: string): boolean {
   const base = (
     appUrl ??
     process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000"
+    "http://localhost:3310"
   ).replace(/\/$/, "");
   try {
     const host = new URL(base).hostname;
@@ -229,7 +229,7 @@ export function clientGalleryPublicUrl(
   const appBase = (
     appUrl ??
     process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000"
+    "http://localhost:3310"
   ).replace(/\/$/, "");
 
   if (!tok) return appBase;

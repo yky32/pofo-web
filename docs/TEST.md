@@ -17,6 +17,8 @@ Product / founders: [PRODUCT.md](../PRODUCT.md).
 2. Env: Supabase URL + anon + **service role** (client galleries + emails)
 3. Optional: `RESEND_API_KEY` for photographer notifications
 4. Hosts: test on **app.pofo.work** (not only localhost)
+5. Preflight: `bun run verify:wedding` (env + schema files)
+6. Synthetic kit (optional): `bun run fixtures:wedding` → `.tmp/wedding-fixtures/` (400 JPEG+RAW pairs by default; `COUNT=500 bun run fixtures:wedding`)
 
 ## P0-1 — RAW delivery loop
 
@@ -77,9 +79,13 @@ Product / founders: [PRODUCT.md](../PRODUCT.md).
 
 ## Acceptance (definition of done)
 
+Run after `bun run verify:wedding`. Prefer real shoot files when available; otherwise upload `.tmp/wedding-fixtures/` from `bun run fixtures:wedding`.
+
 - [ ] 300–500 mixed JPEG/RAW upload completes  
 - [ ] Client mobile proofing + **I’m done selecting**  
 - [ ] Photographer notified (or graceful no-email)  
 - [ ] RAW/JPEG download permission + expiry correct  
 - [ ] Pending previews don’t crash gallery  
 - [ ] Free-first personal accounts still work  
+
+**Note:** Fixture RAW stubs are not real CR3s — they exercise pairing, register chunking, and download gating. Use a real wedding card for visual QA of previews.

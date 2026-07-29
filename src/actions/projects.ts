@@ -439,8 +439,7 @@ export async function updateProjectMemory(
   const { error } = await supabase
     .from("projects")
     .update(patch)
-    .eq("id", projectId)
-    .eq("owner_id", user.id);
+    .eq("id", projectId);
 
   if (
     error &&
@@ -505,8 +504,7 @@ export async function updateProjectSettings(
   let { error } = await supabase
     .from("projects")
     .update(patch)
-    .eq("id", projectId)
-    .eq("owner_id", user.id);
+    .eq("id", projectId);
 
   // Pre-migration fallbacks (missing columns)
   if (error && (error.message.includes("tags") || error.code === "42703")) {
@@ -514,9 +512,8 @@ export async function updateProjectSettings(
     void _t;
     const retry = await supabase
       .from("projects")
-      .update(withoutTags)
-      .eq("id", projectId)
-      .eq("owner_id", user.id);
+      .update(withoutTags as Record<string, unknown>)
+      .eq("id", projectId);
     error = retry.error;
     if (!error && tags.length) {
       return {
@@ -539,8 +536,7 @@ export async function updateProjectSettings(
         client_name: clientName || null,
         selection_limit: Math.min(200, Math.max(1, selectionLimit)),
       })
-      .eq("id", projectId)
-      .eq("owner_id", user.id);
+      .eq("id", projectId);
     error = retry.error;
   }
 
@@ -583,7 +579,6 @@ export async function deleteProjects(input: {
   const { data: owned, error: fetchErr } = await supabase
     .from("projects")
     .select("id")
-    .eq("owner_id", user.id)
     .in("id", ids);
 
   if (fetchErr) return { error: fetchErr.message };
@@ -594,7 +589,6 @@ export async function deleteProjects(input: {
   const { data: shots } = await supabase
     .from("shots")
     .select("storage_key, raw_key, preview_key, thumbnail_key")
-    .eq("owner_id", user.id)
     .in("project_id", ownedIds);
 
   const keySet = new Set<string>();
@@ -624,7 +618,6 @@ export async function deleteProjects(input: {
     const { data: removed, error } = await supabase
       .from("projects")
       .delete()
-      .eq("owner_id", user.id)
       .in("id", slice)
       .select("id");
     if (error) {

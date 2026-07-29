@@ -39,6 +39,7 @@ DEFAULT_SQLS=(
   supabase/features-p1-p2.sql
   supabase/features-p3.sql
   supabase/features-teams.sql
+  supabase/features-team-shots-access.sql
   supabase/features-plans.sql
   supabase/features-raw-pipeline.sql
   supabase/features-project-memory.sql

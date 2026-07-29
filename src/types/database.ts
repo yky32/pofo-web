@@ -1,18 +1,30 @@
-export type ProjectStatus =
-  | "draft"
-  | "shared"
-  | "proofing"
-  | "final"
-  | "archived";
+/**
+ * Domain view models for the app UI.
+ * Table Row shapes live in `@/types/supabase` (typed Supabase clients).
+ */
+export type {
+  ProjectStatus,
+  ShotKind,
+  ProcessingStatus,
+  ProjectOwnerType,
+  TeamMemberRole,
+  TeamMemberStatus,
+  PlanId,
+  BillingInterval,
+  ProofingCompletedVia,
+} from "@/types/supabase";
 
-export type ShotKind = "preview" | "jpeg" | "raw" | "paired" | "final";
-export type ProcessingStatus = "pending" | "ready" | "failed";
-
-/** Who owns a project: personal user or studio team */
-export type ProjectOwnerType = "user" | "team";
-
-export type TeamMemberRole = "owner" | "admin" | "member";
-export type TeamMemberStatus = "active" | "invited";
+import type {
+  PlanId,
+  BillingInterval,
+  ProjectOwnerType,
+  ProjectStatus,
+  ShotKind,
+  ProcessingStatus,
+  TeamMemberRole,
+  TeamMemberStatus,
+  ProofingCompletedVia,
+} from "@/types/supabase";
 
 export interface Profile {
   id: string;
@@ -27,8 +39,8 @@ export interface Profile {
    */
   providers?: string[] | null;
   /** free | solo | pro — Free by default */
-  plan?: "free" | "solo" | "pro" | null;
-  billing_interval?: "monthly" | "annual" | null;
+  plan?: PlanId | null;
+  billing_interval?: BillingInterval | null;
   /**
    * User-defined project tags (this account only).
    * Merged with system starters in create/edit UI.
@@ -111,7 +123,7 @@ export interface Project {
   /** Client marked proofing complete (or hit limit) */
   proofing_completed_at?: string | null;
   proofing_completed_count?: number | null;
-  proofing_completed_via?: "client" | "limit" | null;
+  proofing_completed_via?: ProofingCompletedVia | null;
   created_at: string;
   updated_at: string;
   /** Optional UI denorms */

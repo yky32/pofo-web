@@ -31,8 +31,9 @@ Built for wedding and pre-wedding photographers who need a fast, professional wa
 
 ## Tech stack
 
-- **Next.js 15** (App Router + Server Actions)
-- **Supabase** (Auth + Postgres + Storage)
+- **Next.js 15** (App Router + Server Actions; tRPC deferred)
+- **Supabase** (Auth + Postgres + Storage; typed `Database` in `src/types/supabase.ts`)
+- **Zod** (Server Action input validation for upload / share / proofing)
 - **Cloudflare R2** (optional scale-up storage)
 - **Stripe** (subscriptions — test now, live later)
 - **Tailwind CSS + shadcn/ui**
@@ -47,7 +48,7 @@ cp .env.example .env.local
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3310](http://localhost:3310).
 
 Without Supabase env vars the app runs in **demo mode**.
 
@@ -86,6 +87,8 @@ Detail: **[PRODUCT.md](./PRODUCT.md)** (§0 founders · §6 MVP2 status).
 | Doc | Use |
 |-----|-----|
 | **[PRODUCT.md](./PRODUCT.md)** | Founders + product + MVP status (canonical) |
+| **[CONTEXT.md](./CONTEXT.md)** | Domain glossary (ubiquitous language) |
+| [docs/adr/](./docs/adr/) | Architecture decision records |
 | [supabase/SETUP.md](./supabase/SETUP.md) | Database setup |
 | [docs/STRIPE.md](./docs/STRIPE.md) | Stripe Billing |
 | [docs/DESIGN_PARTNER.md](./docs/DESIGN_PARTNER.md) | Onboard design partners |

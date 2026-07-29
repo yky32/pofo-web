@@ -121,6 +121,7 @@ Do **not** block upload on full-res re-encode.
 [
   {
     "AllowedOrigins": [
+      "http://localhost:3310",
       "http://localhost:3000",
       "http://localhost:3002",
       "https://pofo-web.vercel.app"

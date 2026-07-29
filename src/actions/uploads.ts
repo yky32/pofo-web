@@ -11,8 +11,11 @@ import {
 import { getStorageBackend, type StorageBackend } from "@/lib/storage";
 import { isSupabaseConfigured } from "@/lib/env";
 import { maxBytesForFile, isRawFile } from "@/lib/media";
-
-const MAX_PREPARE = 150;
+import { getAccessibleProject } from "@/lib/project-access";
+import {
+  prepareBatchUploadSchema,
+  zodErrorMessage,
+} from "@/lib/validation/actions";
 
 export type UploadBackend = StorageBackend;
 
@@ -61,17 +64,14 @@ export async function prepareBatchUpload(input: {
     if (!isSupabaseConfigured()) {
       return { ok: false, error: "Supabase is not configured." };
     }
-    if (!input.files.length) {
-      return { ok: false, error: "No files." };
-    }
-    if (input.files.length > MAX_PREPARE) {
-      return {
-        ok: false,
-        error: `Prepare at most ${MAX_PREPARE} files per request.`,
-      };
-    }
 
-    for (const f of input.files) {
+    const parsed = prepareBatchUploadSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: zodErrorMessage(parsed.error) };
+    }
+    const { projectId, files } = parsed.data;
+
+    for (const f of files) {
       const max = maxBytesForFile(f.filename, f.contentType);
       if (f.sizeBytes > max) {
         const label = isRawFile(f.filename, f.contentType) ? "100MB" : "30MB";
@@ -88,30 +88,20 @@ export async function prepareBatchUpload(input: {
     } = await supabase.auth.getUser();
     if (!user) return { ok: false, error: "You must be logged in." };
 
-    const { data: project } = await supabase
-      .from("projects")
-      .select("id")
-      .eq("id", input.projectId)
-      .eq("owner_id", user.id)
-      .maybeSingle();
-
+    const project = await getAccessibleProject(supabase, projectId, "id");
     if (!project) return { ok: false, error: "Project not found." };
 
     // Default Supabase; R2 only if STORAGE_BACKEND=r2 and configured
     const backend = getStorageBackend();
     const slots: UploadSlot[] = [];
 
-    for (const f of input.files) {
+    for (const f of files) {
       const contentType =
         f.contentType ||
         (isRawFile(f.filename, f.contentType)
           ? "application/octet-stream"
           : "image/jpeg");
-      const storagePath = photoStorageKey(
-        user.id,
-        input.projectId,
-        f.filename
-      );
+      const storagePath = photoStorageKey(user.id, projectId, f.filename);
 
       if (backend === "r2" && isR2Ready()) {
         const uploadUrl = await createUploadUrl(storagePath, contentType);

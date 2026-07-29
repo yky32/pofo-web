@@ -5,6 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { contactSheet } from "@/lib/photos";
 import { signReadUrls, withDisplayUrls } from "@/lib/storage";
+import { getAccessibleProject } from "@/lib/project-access";
+import {
+  registerUploadedShotsSchema,
+  zodErrorMessage,
+} from "@/lib/validation/actions";
 import type { Shot } from "@/types/database";
 
 export type ShotActionState = {
@@ -32,7 +37,6 @@ export async function listProjectShots(
     .from("shots")
     .select("*")
     .eq("project_id", projectId)
-    .eq("owner_id", user.id)
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
 
@@ -99,12 +103,7 @@ export async function getPhotographerDownloadFiles(input: {
   } = await supabase.auth.getUser();
   if (!user) return { files: [], error: "You must be logged in." };
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id")
-    .eq("id", input.projectId)
-    .eq("owner_id", user.id)
-    .maybeSingle();
+  const project = await getAccessibleProject(supabase, input.projectId, "id");
   if (!project) return { files: [], error: "Project not found." };
 
   let q = supabase
@@ -113,7 +112,6 @@ export async function getPhotographerDownloadFiles(input: {
       "id, filename, storage_key, raw_key, preview_key, thumbnail_key, preview_url, mime_type, kind"
     )
     .eq("project_id", input.projectId)
-    .eq("owner_id", user.id)
     .order("sort_order", { ascending: true });
 
   if (input.shotIds?.length) {
@@ -262,12 +260,7 @@ export async function listSelectedShots(
   } = await supabase.auth.getUser();
   if (!user) return [];
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id")
-    .eq("id", projectId)
-    .eq("owner_id", user.id)
-    .maybeSingle();
+  const project = await getAccessibleProject(supabase, projectId, "id");
   if (!project) return [];
 
   const { data: sels, error } = await supabase
@@ -334,14 +327,14 @@ export async function registerUploadedShots(input: {
     if (!isSupabaseConfigured()) {
       return { error: "Supabase is not configured." };
     }
-    if (!input.files.length) return { error: "No files to register." };
-    if (input.files.length > 150) {
-      return {
-        error: "Too many files in one request — send up to 150 at a time.",
-      };
-    }
 
-    const addBytes = input.files.reduce((s, f) => s + (f.sizeBytes || 0), 0);
+    const parsed = registerUploadedShotsSchema.safeParse(input);
+    if (!parsed.success) {
+      return { error: zodErrorMessage(parsed.error) };
+    }
+    const { projectId, files, sortOrderStart } = parsed.data;
+
+    const addBytes = files.reduce((s, f) => s + (f.sizeBytes || 0), 0);
     const { canUploadBytes } = await import("@/actions/billing");
     const storageGate = await canUploadBytes(addBytes);
     if (!storageGate.ok) {
@@ -357,18 +350,13 @@ export async function registerUploadedShots(input: {
     } = await supabase.auth.getUser();
     if (!user) return { error: "You must be logged in." };
 
-    const { data: project } = await supabase
-      .from("projects")
-      .select("id")
-      .eq("id", input.projectId)
-      .eq("owner_id", user.id)
-      .maybeSingle();
+    const project = await getAccessibleProject(supabase, projectId, "id");
     if (!project) return { error: "Project not found." };
 
     let { data: container } = await supabase
       .from("containers")
       .select("id")
-      .eq("project_id", input.projectId)
+      .eq("project_id", projectId)
       .order("sort_order", { ascending: true })
       .limit(1)
       .maybeSingle();
@@ -377,7 +365,7 @@ export async function registerUploadedShots(input: {
       const { data: created, error: cErr } = await supabase
         .from("containers")
         .insert({
-          project_id: input.projectId,
+          project_id: projectId,
           name: "Main Gallery",
           sort_order: 0,
         })
@@ -389,16 +377,16 @@ export async function registerUploadedShots(input: {
       container = created;
     }
 
-    let baseOrder = input.sortOrderStart;
+    let baseOrder = sortOrderStart;
     if (baseOrder == null) {
       const { count } = await supabase
         .from("shots")
         .select("id", { count: "exact", head: true })
-        .eq("project_id", input.projectId);
+        .eq("project_id", projectId);
       baseOrder = count ?? 0;
     }
 
-    const rows = input.files.map((f, i) => {
+    const rows = files.map((f, i) => {
       const preview = f.previewUrl?.trim() || null;
       const thumb = f.thumbnailKey?.trim() || null;
       const rawPath = f.rawPath?.trim() || null;
@@ -409,7 +397,7 @@ export async function registerUploadedShots(input: {
         (kind === "raw" && !previewPath && !thumb ? "pending" : "ready");
 
       return {
-        project_id: input.projectId,
+        project_id: projectId,
         container_id: container!.id,
         owner_id: user.id,
         kind,
@@ -467,7 +455,7 @@ export async function registerUploadedShots(input: {
       }
     }
 
-    revalidatePath(`/dashboard/galleries/${input.projectId}`);
+    revalidatePath(`/dashboard/galleries/${projectId}`);
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/galleries");
     return {
@@ -504,13 +492,7 @@ export async function seedDemoShots(
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id, owner_id")
-    .eq("id", projectId)
-    .eq("owner_id", user.id)
-    .maybeSingle();
-
+  const project = await getAccessibleProject(supabase, projectId, "id, owner_id");
   if (!project) return { error: "Project not found." };
 
   let { data: container } = await supabase
@@ -605,8 +587,7 @@ export async function updateProjectStatus(input: {
   const { error } = await supabase
     .from("projects")
     .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", projectId)
-    .eq("owner_id", user.id);
+    .eq("id", projectId);
 
   if (error) return { error: error.message };
 
@@ -680,8 +661,7 @@ export async function updateShotStudioMeta(input: {
     .from("shots")
     .update(patch)
     .eq("id", shotId)
-    .eq("project_id", projectId)
-    .eq("owner_id", user.id);
+    .eq("project_id", projectId);
 
   if (error) {
     if (error.message.includes("studio_note") || error.message.includes("studio_flag")) {
@@ -723,19 +703,13 @@ export async function deleteProjectShots(input: {
   } = await supabase.auth.getUser();
   if (!user) return { error: "You must be logged in." };
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id")
-    .eq("id", input.projectId)
-    .eq("owner_id", user.id)
-    .maybeSingle();
+  const project = await getAccessibleProject(supabase, input.projectId, "id");
   if (!project) return { error: "Project not found." };
 
   const { data: rows, error: fetchErr } = await supabase
     .from("shots")
     .select("id, storage_key, raw_key, preview_key, thumbnail_key")
     .eq("project_id", input.projectId)
-    .eq("owner_id", user.id)
     .in("id", ids);
 
   if (fetchErr) return { error: fetchErr.message };
@@ -775,7 +749,6 @@ export async function deleteProjectShots(input: {
       .from("shots")
       .delete()
       .eq("project_id", input.projectId)
-      .eq("owner_id", user.id)
       .in("id", slice)
       .select("id");
     if (error) {
