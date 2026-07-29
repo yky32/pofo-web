@@ -2,7 +2,7 @@
 
 **Business:** [www.pofo.work](https://www.pofo.work) marketing · [app.pofo.work](https://app.pofo.work) product  
 **Offer:** Free / Solo / Pro — storage-first SaaS for photographer client delivery  
-**Stack:** Next.js 15 App Router · Supabase Auth · `profiles.plan` · Stripe Checkout + Portal + webhooks  
+**Stack:** Next.js 16 App Router · Supabase Auth · `profiles.plan` · Stripe Checkout + Portal + webhooks  
 
 | Mode | Status |
 |------|--------|

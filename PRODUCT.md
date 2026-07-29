@@ -786,10 +786,10 @@ projects.proofing_completed_via   -- client | limit
 
 | Layer | Choice |
 |-------|--------|
-| Framework | Next.js 15 App Router |
-| Mutations | Server Actions (tRPC deferred — see `docs/adr/0001-defer-trpc.md`) |
+| Framework | Next.js 16 App Router |
+| Mutations | Server Actions + **tRPC** (`/api/trpc` — see `docs/adr/0002-adopt-trpc.md`) |
 | Auth / DB | Supabase (Postgres + RLS + Auth); typed client via `src/types/supabase.ts` |
-| Validation | Zod at high-risk Server Action boundaries |
+| Validation | Zod at high-risk Server Action / tRPC procedure boundaries |
 | Storage | Supabase Storage default; **Cloudflare R2** optional via env |
 | Derivatives | **Client canvas on upload** (go-live); server Sharp optional later |
 | UI | Tailwind + shadcn |

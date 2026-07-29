@@ -1,10 +1,12 @@
 # Defer tRPC; keep Server Actions
 
+**Superseded by [0002-adopt-trpc.md](./0002-adopt-trpc.md)** (2026-07-29) — tRPC was adopted incrementally.
+
 Pofo’s primary API is Next.js Server Actions over Supabase (~70 actions, two REST routes for Stripe/cron). We considered adopting tRPC for end-to-end types, client caching, and a future mobile client, but deferred it until after wedding-scale validation and design-partner feedback. Type safety and validation land first via generated/hand-maintained Supabase `Database` types plus Zod at action boundaries; revisit tRPC only if a second client or shared React Query cache becomes a real requirement.
 
 ## Status
 
-Accepted (2026-07-29)
+Superseded (2026-07-29)
 
 ## Considered options
 

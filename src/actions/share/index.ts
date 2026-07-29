@@ -1,13 +1,3 @@
-"use server";
-
-export type {
-  ShareActionState,
-  ShareLinkPublic,
-  ShareGateInfo,
-  ClientSelectionResult,
-  ClientDownloadKind,
-} from "./types";
-
 export {
   listShareLinks,
   createShareLink,
@@ -31,3 +21,11 @@ export {
 } from "./proofing";
 
 export { getClientDownloadFiles } from "./downloads";
+
+export type {
+  ShareActionState,
+  ShareLinkPublic,
+  ShareGateInfo,
+  ClientSelectionResult,
+  ClientDownloadKind,
+} from "./types";

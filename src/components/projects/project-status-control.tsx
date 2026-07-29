@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import { Check, ChevronDown } from "lucide-react";
-import { updateProjectStatus } from "@/actions/shots";
+import { useTRPC } from "@/trpc/client";
 import { cn } from "@/lib/utils";
 import type { ProjectStatus } from "@/types/database";
 
@@ -61,6 +62,7 @@ export function ProjectStatusControl({
   className?: string;
 }) {
   const router = useRouter();
+  const trpc = useTRPC();
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLUListElement>(null);
@@ -72,8 +74,19 @@ export function ProjectStatusControl({
     right: number;
     maxHeight: number;
   } | null>(null);
-  const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  const updateStatus = useMutation(
+    trpc.projects.updateStatus.mutationOptions({
+      onSuccess: () => {
+        router.refresh();
+      },
+      onError: (err) => {
+        setError(err.message);
+      },
+    })
+  );
+  const pending = updateStatus.isPending;
 
   const current = STATUSES.find((s) => s.value === status) ?? STATUSES[0];
 
@@ -151,16 +164,9 @@ export function ProjectStatusControl({
     }
     setError(null);
     setOpen(false);
-    startTransition(async () => {
-      const res = await updateProjectStatus({
-        projectId,
-        status: next,
-      });
-      if (res.error) {
-        setError(res.error);
-        return;
-      }
-      router.refresh();
+    updateStatus.mutate({
+      projectId,
+      status: next,
     });
   }
 

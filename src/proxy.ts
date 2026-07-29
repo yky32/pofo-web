@@ -15,7 +15,7 @@ function marketingOrigin() {
   );
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const hostCtx = parseHost(request.headers.get("host"));
   const path = request.nextUrl.pathname;
   const search = request.nextUrl.search;

@@ -12,31 +12,12 @@ import { withDisplayUrls } from "@/lib/storage";
 import type { ClientGalleryPayload } from "@/types/database";
 import type { ShareGateInfo } from "./types";
 import { maybeNotifyPhotographerGalleryOpened } from "./notifications";
+import {
+  assertStudioHost,
+  normalizeStudioSlug,
+  originalWindowOpen,
+} from "./studio-host";
 
-export function normalizeStudioSlug(slug: string | null | undefined): string | null {
-  const s = slug?.trim().toLowerCase();
-  return s || null;
-}
-
-/** Studio host must match gallery owner when a host slug is present. */
-export function assertStudioHost(
-  ownerSlug: string | null | undefined,
-  expectedSlug: string | null | undefined
-): "ok" | "wrong_studio" {
-  const expect = normalizeStudioSlug(expectedSlug);
-  if (!expect) return "ok";
-  const owner = normalizeStudioSlug(ownerSlug);
-  if (!owner || owner !== expect) return "wrong_studio";
-  return "ok";
-}
-
-/**
- * Two checks for `/g/{token}` on a studio host:
- * 1. Host studio exists (slug → real photographer)
- * 2. This share token belongs to that studio
- *
- * On app host (`expectedSlug` empty), only token validity applies later.
- */
 export async function verifyClientGalleryStudioAccess(
   token: string,
   expectedSlug: string | null | undefined
@@ -407,11 +388,6 @@ async function loadGalleryWithAdmin(
     allow_original_download: allowOriginal && originalWindowOpen(originalExpires),
     original_expires_at: originalExpires,
   };
-}
-
-export function originalWindowOpen(expiresAt: string | null | undefined) {
-  if (!expiresAt) return true;
-  return new Date(expiresAt) > new Date();
 }
 
 async function withOriginalDownloadFlags(

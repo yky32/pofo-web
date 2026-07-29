@@ -2,8 +2,13 @@
 
 import type { ReactNode } from "react";
 import { ConfirmProvider } from "@/components/ui/confirm-dialog";
+import { TRPCReactProvider } from "@/trpc/client";
 
-/** Client-side app providers (confirm dialog, etc.) */
+/** Client-side app providers (tRPC, confirm dialog, etc.) */
 export function Providers({ children }: { children: ReactNode }) {
-  return <ConfirmProvider>{children}</ConfirmProvider>;
+  return (
+    <TRPCReactProvider>
+      <ConfirmProvider>{children}</ConfirmProvider>
+    </TRPCReactProvider>
+  );
 }

@@ -31,9 +31,10 @@ Built for wedding and pre-wedding photographers who need a fast, professional wa
 
 ## Tech stack
 
-- **Next.js 15** (App Router + Server Actions; tRPC deferred)
+- **Next.js 16** (App Router + Server Actions + **tRPC** `/api/trpc`)
 - **Supabase** (Auth + Postgres + Storage; typed `Database` in `src/types/supabase.ts`)
-- **Zod** (Server Action input validation for upload / share / proofing)
+- **tRPC + TanStack Query** (typed client API; see `docs/adr/0002-adopt-trpc.md`)
+- **Zod** (Server Action / procedure input validation)
 - **Cloudflare R2** (optional scale-up storage)
 - **Stripe** (subscriptions — test now, live later)
 - **Tailwind CSS + shadcn/ui**

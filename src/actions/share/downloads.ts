@@ -8,7 +8,8 @@ import {
   zodErrorMessage,
 } from "@/lib/validation/actions";
 import type { ClientDownloadKind } from "./types";
-import { getShareGate, originalWindowOpen } from "./client-gallery";
+import { getShareGate } from "./client-gallery";
+import { originalWindowOpen } from "./studio-host";
 
 /**
  * Short-lived signed download URLs for the client (token-gated).
