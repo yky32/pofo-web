@@ -15,7 +15,6 @@ import {
   getClientDownloadFiles,
   setClientSelections,
   submitClientProofing,
-  toggleClientSelection,
 } from "@/actions/share";
 import { Logo } from "@/components/brand/logo";
 import { MosaicGrid } from "@/components/photo/mosaic-grid";
@@ -35,7 +34,8 @@ export function ClientGallery({
   );
   const [limit] = useState(initial.project.selection_limit);
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  /** True only while “I’m done” is syncing picks to the server */
+  const [syncing, startSync] = useTransition();
   const [bulkMode, setBulkMode] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   const [completeBusy, setCompleteBusy] = useState(false);
@@ -97,8 +97,13 @@ export function ClientGallery({
     const parts = [initial.project.client_name, initial.project.description]
       .filter(Boolean)
       .join(" · ");
-    return parts || "Tap hearts to proof your favorites";
+    return (
+      parts ||
+      "Tap hearts to pick favorites, then I’m done selecting"
+    );
   }, [initial.project]);
+
+  const picksLocked = proofLocked || Boolean(completedAt);
 
   function proofErrorMessage(code: string | undefined): string {
     switch (code) {
@@ -109,7 +114,7 @@ export function ClientGallery({
       case "limit_reached":
         return `You can proof up to ${limit} photos.`;
       case "schema_missing":
-        return "Almost there — ask your photographer to finish setup, or pick photos one by one.";
+        return "Almost there — ask your photographer to finish setup.";
       case "empty":
         return "Select at least one photo before finishing.";
       case "not_found":
@@ -121,83 +126,15 @@ export function ClientGallery({
         return "That photo isn’t available for proofing.";
       case "failed":
       case "not_configured":
-        return "Could not update proofing. Try again in a moment.";
+        return "Could not submit your picks. Try again in a moment.";
       default:
         return code
-          ? `Could not update proofing (${code}). Try again.`
-          : "Could not update proofing. Try again.";
+          ? `Could not submit (${code}). Try again.`
+          : "Could not submit your picks. Try again.";
     }
   }
 
-  function applyResult(
-    res: {
-      error?: string;
-      selected_shot_ids?: string[];
-      selection_limit?: number;
-    },
-    rollback?: Set<string>
-  ) {
-    if (res.error === "limit_reached") {
-      setMessage(
-        `You can proof up to ${res.selection_limit ?? limit} photos.`
-      );
-      if (rollback) setSelected(rollback);
-      // Auto-complete when at limit
-      void maybeAutoComplete(limit);
-      return;
-    }
-    if (res.error === "locked") {
-      setMessage(proofErrorMessage("locked"));
-      if (rollback) setSelected(rollback);
-      return;
-    }
-    if (res.error === "schema_missing") {
-      setMessage(proofErrorMessage("schema_missing"));
-      if (rollback) setSelected(rollback);
-      return;
-    }
-    if (res.error) {
-      setMessage(proofErrorMessage(res.error));
-      if (rollback) setSelected(rollback);
-      return;
-    }
-    const ids = res.selected_shot_ids ?? [];
-    setSelected(new Set(ids));
-    if (ids.length >= limit && limit > 0) {
-      void maybeAutoComplete(limit);
-    }
-  }
-
-  async function maybeAutoComplete(lim: number) {
-    if (completedAt || proofLocked) return;
-    // Re-read selection size from latest state is racy; submit with via=limit when at cap
-    setCompleteBusy(true);
-    try {
-      const res = await submitClientProofing({
-        token: initial.token,
-        via: "limit",
-      });
-      if (res.ok) {
-        setCompletedAt(new Date().toISOString());
-        setMessage(
-          lim
-            ? `You’ve reached your limit of ${lim}. Your photographer has been notified.`
-            : "Selection submitted."
-        );
-      } else if (res.error) {
-        setMessage(
-          res.error === "empty"
-            ? "Selections are still saving — wait a second, then tap I’m done selecting."
-            : proofErrorMessage(res.error)
-        );
-      }
-    } catch {
-      setMessage("Could not submit. Try I’m done selecting again.");
-    } finally {
-      setCompleteBusy(false);
-    }
-  }
-
+  /** Hearts / bulk: local only — no server until “I’m done selecting”. */
   function onToggle(shotId: string) {
     setMessage(null);
     if (proofLocked) {
@@ -208,75 +145,64 @@ export function ClientGallery({
       setMessage(
         "You’ve submitted your selection. Contact your photographer to change picks."
       );
-      // Still allow toggles until final lock — product choice: allow edits after complete
-      // until project is final. Soft message only.
+      return;
     }
-    const prev = new Set(selected);
-    const next = new Set(selected);
-    if (next.has(shotId)) {
-      next.delete(shotId);
-    } else {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(shotId)) {
+        next.delete(shotId);
+        return next;
+      }
       if (next.size >= limit) {
-        setMessage(`You can proof up to ${limit} photos.`);
-        return;
+        // Defer message so setState stays pure
+        queuePromise(() =>
+          setMessage(`You can proof up to ${limit} photos.`)
+        );
+        return prev;
       }
       next.add(shotId);
-    }
-    setSelected(next);
-    startTransition(async () => {
-      try {
-        const res = await toggleClientSelection(initial.token, shotId);
-        applyResult(res, prev);
-      } catch {
-        setSelected(prev);
-        setMessage(proofErrorMessage("failed"));
-      }
+      return next;
     });
   }
 
   function selectUpToLimit() {
     setMessage(null);
-    if (proofLocked) return;
-    const prev = new Set(selected);
-    const next = new Set(selected);
-    for (const id of visibleIds) {
-      if (next.size >= limit) break;
-      next.add(id);
-    }
-    if (next.size === prev.size) {
-      setMessage(
-        prev.size >= limit
-          ? `Already at your limit of ${limit}.`
-          : "All visible photos are already selected."
-      );
+    if (picksLocked) {
+      if (completedAt) {
+        setMessage(
+          "You’ve submitted your selection. Contact your photographer to change picks."
+        );
+      }
       return;
     }
-    setSelected(next);
-    startTransition(async () => {
-      try {
-        const res = await setClientSelections(initial.token, [...next]);
-        applyResult(res, prev);
-      } catch {
-        setSelected(prev);
-        setMessage(proofErrorMessage("failed"));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of visibleIds) {
+        if (next.size >= limit) break;
+        next.add(id);
       }
+      if (next.size === prev.size) {
+        queuePromise(() =>
+          setMessage(
+            prev.size >= limit
+              ? `Already at your limit of ${limit}.`
+              : "All visible photos are already selected."
+          )
+        );
+        return prev;
+      }
+      return next;
     });
   }
 
   function clearAll() {
-    if (!selected.size || proofLocked) return;
+    if (!selected.size || picksLocked) return;
     setMessage(null);
-    const prev = new Set(selected);
     setSelected(new Set());
-    startTransition(async () => {
-      try {
-        const res = await setClientSelections(initial.token, []);
-        applyResult(res, prev);
-      } catch {
-        setSelected(prev);
-        setMessage(proofErrorMessage("failed"));
-      }
-    });
+  }
+
+  function queuePromise(fn: () => void) {
+    queueMicrotask(fn);
   }
 
   async function downloadMyProof() {
@@ -317,34 +243,51 @@ export function ClientGallery({
     }
   }
 
+  /**
+   * Single server sync: replace proofing set with local picks, then mark complete.
+   */
   async function onMarkComplete() {
-    if (!count || proofLocked || completeBusy || completedAt) return;
+    if (!count || proofLocked || completeBusy || completedAt || syncing) return;
+    const ids = [...selected];
     setCompleteBusy(true);
     setMessage(null);
-    try {
-      const res = await submitClientProofing({
-        token: initial.token,
-        via: "client",
-      });
-      if (res.error) {
+    startSync(async () => {
+      try {
+        const save = await setClientSelections(initial.token, ids);
+        if (save.error) {
+          setMessage(proofErrorMessage(save.error));
+          return;
+        }
+        if (save.selected_shot_ids) {
+          setSelected(new Set(save.selected_shot_ids));
+        }
+
+        const via =
+          (save.selected_count ?? ids.length) >= limit ? "limit" : "client";
+        const res = await submitClientProofing({
+          token: initial.token,
+          via,
+        });
+        if (res.error) {
+          setMessage(
+            res.error === "empty"
+              ? "Could not save picks — try I’m done selecting again."
+              : proofErrorMessage(res.error)
+          );
+          return;
+        }
+        setCompletedAt(new Date().toISOString());
         setMessage(
-          res.error === "empty"
-            ? "Select at least one photo (wait until saving finishes), then try again."
-            : proofErrorMessage(res.error)
+          res.already
+            ? "Already submitted — your photographer has your picks."
+            : `Done — ${res.selected_count ?? ids.length} photos sent to your photographer.`
         );
-        return;
+      } catch {
+        setMessage("Could not submit. Try again.");
+      } finally {
+        setCompleteBusy(false);
       }
-      setCompletedAt(new Date().toISOString());
-      setMessage(
-        res.already
-          ? "Already submitted — your photographer has your picks."
-          : `Done — ${res.selected_count ?? count} photos sent to your photographer.`
-      );
-    } catch {
-      setMessage("Could not submit. Try again.");
-    } finally {
-      setCompleteBusy(false);
-    }
+    });
   }
 
   return (
@@ -408,10 +351,14 @@ export function ClientGallery({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-8">
           <p className="text-sm text-stone-400">
             Proof up to <span className="text-stone-200">{limit}</span> photos
-            {pending ? (
-              <span className="ml-2 text-stone-500">· saving…</span>
+            {syncing || completeBusy ? (
+              <span className="ml-2 text-stone-500">· sending…</span>
+            ) : completedAt ? (
+              <span className="ml-2 text-emerald-400/90">· submitted</span>
+            ) : count > 0 ? (
+              <span className="ml-2 text-stone-500">· not sent yet</span>
             ) : null}
-            {bulkMode && remaining > 0 ? (
+            {bulkMode && remaining > 0 && !completedAt ? (
               <span className="ml-2 text-stone-500">· {remaining} left</span>
             ) : null}
           </p>
@@ -423,7 +370,7 @@ export function ClientGallery({
                   size="sm"
                   variant="ghost"
                   className="rounded-full text-stone-300 hover:bg-white/10 hover:text-white"
-                  disabled={pending || allMaxed || proofLocked}
+                  disabled={allMaxed || picksLocked || syncing}
                   onClick={selectUpToLimit}
                   title={`Select up to ${limit} photos`}
                 >
@@ -435,7 +382,7 @@ export function ClientGallery({
                   size="sm"
                   variant="ghost"
                   className="rounded-full text-stone-300 hover:bg-white/10 hover:text-white"
-                  disabled={pending || count === 0 || proofLocked}
+                  disabled={count === 0 || picksLocked || syncing}
                   onClick={clearAll}
                 >
                   <SquaresSubtract className="mr-1.5 h-3.5 w-3.5" />
@@ -446,7 +393,7 @@ export function ClientGallery({
                   size="sm"
                   variant="outline"
                   className="rounded-full border-white/20 bg-transparent text-stone-200 hover:bg-white/10"
-                  disabled={pending}
+                  disabled={syncing}
                   onClick={() => setBulkMode(false)}
                 >
                   Done
@@ -458,7 +405,9 @@ export function ClientGallery({
                 size="sm"
                 variant="outline"
                 className="rounded-full border-white/20 bg-transparent text-stone-200 hover:bg-white/10"
-                disabled={pending || visibleIds.length === 0 || proofLocked}
+                disabled={
+                  visibleIds.length === 0 || picksLocked || syncing
+                }
                 onClick={() => {
                   setBulkMode(true);
                   setMessage(null);
@@ -474,7 +423,7 @@ export function ClientGallery({
                 size="sm"
                 variant="outline"
                 className="rounded-full border-white/20 bg-transparent text-stone-200 hover:bg-white/10"
-                disabled={zipBusy || count === 0 || pending}
+                disabled={zipBusy || count === 0 || syncing}
                 onClick={() => void downloadMyProof()}
                 title={
                   originalExpiresLabel
@@ -500,24 +449,23 @@ export function ClientGallery({
                     ? "bg-emerald-600 text-white hover:bg-emerald-500"
                     : "bg-white text-stone-900 hover:bg-stone-200"
                 )}
-                // Do NOT disable while heart saves are pending — that locked
-                // “I’m done” at 3/3 with “saving…” forever when toggles lagged.
                 disabled={
-                  completeBusy || count === 0 || Boolean(completedAt)
+                  completeBusy ||
+                  syncing ||
+                  count === 0 ||
+                  Boolean(completedAt)
                 }
                 title={
-                  count === 0
-                    ? "Select at least one photo first"
-                    : pending
-                      ? "You can finish while picks are still saving"
-                      : undefined
+                  completedAt
+                    ? "Already submitted"
+                    : count === 0
+                      ? "Select at least one photo first"
+                      : "Send your picks to the photographer"
                 }
                 onClick={() => void onMarkComplete()}
               >
-                {completeBusy ? (
+                {completeBusy || syncing ? (
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                ) : completedAt ? (
-                  <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
                 ) : (
                   <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
                 )}
